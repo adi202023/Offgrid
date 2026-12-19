@@ -28,6 +28,8 @@ class StockSyncTest {
         val shop = (Planner.build("track tshirt count sold remaining expenses with profit percentage") as Planner.Built).plan
         assertNotNull(StockSync.target(shop))
         assertNull(StockSync.target((Planner.build("make a counter for push ups") as Planner.Built).plan))
+        for (ask in listOf("attendance app for my class with student name, roll number and days present", "attendance register for my staff", "marks of my students"))
+            assertNull(ask, StockSync.target((Planner.build(ask) as Planner.Built).plan))
     }
 
     @Test fun readsBillLines() {

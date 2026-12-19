@@ -66,8 +66,8 @@ object StockSync {
         if (plan.isTool || plan.kind == AppPlan.KIND_QUIZ || plan.kind == AppPlan.KIND_CHECKLIST) return null
         val item = plan.columns.firstOrNull { it.type == FieldType.TEXT && it.formula == null } ?: return null
         val numbers = plan.columns.filter { it.type == FieldType.NUMBER && it.formula == null }
-        val count = numbers.firstOrNull { named(it, COUNT_WORDS) && !named(it, NOT_COUNT) }
-            ?: numbers.firstOrNull { !named(it, NOT_COUNT) && !named(it, REMAINING_WORDS) } ?: return null
+        // only a column named like a count of things: "Days present" or "Marks" is not stock
+        val count = numbers.firstOrNull { named(it, COUNT_WORDS) && !named(it, NOT_COUNT) } ?: return null
         val remaining = plan.columns.firstOrNull { c -> c.formula != null && c.type == FieldType.NUMBER && Regex("\\b${Regex.escape(count.key)}\\b").containsMatchIn(c.formula!!) }
         val sold = numbers.firstOrNull { it !== count && named(it, SOLD_WORDS) }
         val moneyIn = plan.columns.filter { it.type == FieldType.MONEY && it.formula == null }
