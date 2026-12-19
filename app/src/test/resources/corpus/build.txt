@@ -1,0 +1,249 @@
+# request || expectations (Name, Name:TYPE, Name:CHOICE[a,b], !Name = must not exist, @Title = app name contains)
+# ---- shops and trades ----
+make an app for my clothing shop with item name size dropdown small medium large and colour and price || Size:CHOICE[Small,Medium,Large]; Colour; Price:MONEY
+clothing shop stock with item quantity cost price selling price and profit || Cost price; Selling price; Profit / Loss; @Clothing
+kirana shop credit book with customer name phone and balance || Phone; @Kirana
+vegetable shop sales app with veg name dropdown tomato onion potato kg and rate and amount auto || Vegetable:CHOICE[Tomato,Onion,Potato]; Quantity; Rate:MONEY; Amount:MONEY; !Auto; !Name
+bakery orders with customer name phone cake flavour chocolate vanilla strawberry weight in kg delivery date and advance || Flavour:CHOICE[Chocolate,Vanilla,Strawberry]; Weight:NUMBER; Due:DATE; Advance:MONEY; Phone
+salon appointments with name phone service haircut, facial, massage date and amount || Service:CHOICE[Haircut,Facial,Massage]; Phone; Amount
+mobile repair shop with customer name phone model problem charge and delivery date || Model; Problem; Charge; Phone
+medical shop stock with medicine name batch number quantity mrp and expiry date || Medicine; Batch; Quantity:NUMBER; MRP:MONEY; Expiry:DATE
+hardware shop items with item name brand quantity and price || Brand; Quantity; Price
+stationery shop sales with item quantity price and total || Quantity; Price; Total
+juice shop daily sales juice name glasses sold and amount || Glasses:NUMBER; Amount
+flower shop orders with customer name flower type rose jasmine marigold quantity and amount || Flower type:CHOICE[Rose,Jasmine,Marigold]; Quantity; Amount
+tea stall daily income and expenses || Amount
+fruit shop stock with fruit name kg bought kg sold and rate || Rate
+electronics shop warranty register customer name product purchase date warranty end date || Product; Purchase date; Warranty end date
+furniture shop orders with customer phone item wood type teak sheesham advance and balance || Wood type:CHOICE[Teak,Sheesham]; Advance; Balance
+shoe shop stock with brand size colour quantity price || Brand; Quantity; Price
+jewellery shop orders with customer name item weight in grams gold rate making charges and advance || Weight:NUMBER; Gold rate:MONEY; Making charges:MONEY; Advance
+book shop inventory with book title author price and copies || Author; Price; Copies:NUMBER
+tailor orders with name phone dress type shirt pant kurta measurements advance balance and delivery date || Dress type:CHOICE[Shirt,Pant,Kurta]; Measurements; Advance; Balance; Due
+saree shop stock with saree type silk cotton price and quantity || Saree type:CHOICE[Silk,Cotton]; Price; Quantity
+pickle business orders with customer name pickle type mango lemon mixed quantity in jars and amount || Pickle type:CHOICE[Mango,Lemon,Mixed]; Quantity; Amount
+laundry orders with customer name number of clothes iron or wash amount and ready date || Amount
+car wash bookings with customer name car number wash type basic premium date and amount || Car number; Wash type:CHOICE[Basic,Premium]; Amount
+printing shop jobs with customer name pages colour or black and white amount || Pages:NUMBER; Amount
+photocopy shop daily pages and amount || Pages:NUMBER; Amount
+mutton shop sales with customer kg rate amount paid || Quantity; Rate; Amount paid
+chicken shop sales with kg rate and total || Quantity; Rate; Total
+ice cream shop stock flavour quantity and price || Flavour; Quantity; Price
+gift shop items with item category price and stock || Category; Price
+# ---- money and credit ----
+track money i lent to friends with name amount date and returned yes or no || Name; Amount; Returned:CHECK
+loans given with borrower name phone amount interest rate and due date || Borrower; Phone; Amount; Interest rate:NUMBER; Due
+monthly budget with category food rent travel amount and date || Category:CHOICE[Food,Rent,Travel]; Amount
+my daily expenses with spent on amount payment mode cash upi card || Payment mode:CHOICE[Cash,UPI,Card]; Amount
+chit fund members with name phone monthly amount and paid || Name; Phone; Amount; Paid
+kitty party contributions name amount month paid || Name; Amount; Month; Paid
+emi tracker loan name emi amount due date and paid || EMI amount:MONEY; Due; Paid
+credit card bills with card name amount due date paid || Amount; Due; Paid
+house rent tenants with tenant name room rent due date paid and deposit || Room; Rent; Paid; Deposit:MONEY
+pg hostel residents name room number rent advance phone || Room; Rent; Advance; Phone
+savings goals with goal target amount saved amount and target date || Target amount:MONEY; Saved amount:MONEY
+fixed deposits bank amount interest rate start date maturity date || Bank; Amount; Interest rate; Maturity date:DATE
+insurance policies with policy name policy number premium and renewal date || Policy number; Premium:MONEY; Renewal date:DATE
+electricity bill tracker month units amount paid || Units:NUMBER; Amount paid
+gold savings scheme name grams amount date || Amount
+# ---- education ----
+tuition fees for my students with name class fee and paid || Name; Class; Fee; Paid
+school marks register student name subject maths science english marks out of 100 || Subject:CHOICE[Maths,Science,English]; Marks
+attendance for my dance class with student name date present or absent || Present:CHECK; !Present Or Absent
+homework tracker subject topic due date done || Subject; Topic; Due; Done
+library app with book name borrower name phone issue date return date and returned || Book; Borrower; Phone; Issue date:DATE; Return date:DATE; Returned:CHECK
+exam timetable with subject date time and room || Subject; Date; Time; Room
+coaching class batches with student name batch morning evening fee paid || Batch:CHOICE[Morning,Evening]; Fee; Paid
+class dropdown 1 to 5 student name and fee || Class:CHOICE[1,2,3,4,5]; Fee
+student admission register with name father name dob class and phone || Father name; Birthday:DATE; Class; Phone
+quiz on indian history
+flashcards for my science exam
+reading list with book author pages and finished || Author; Pages; Finished
+school bus students with student name parent phone pickup point and fee || Parent phone; Pickup point; Fee
+music class students name instrument guitar keyboard violin fee || Instrument:CHOICE[Guitar,Keyboard,Violin]; Fee
+# ---- health and fitness ----
+gym members with name phone plan type monthly quarterly yearly fee and joining date || Plan type:CHOICE[Monthly,Quarterly,Yearly]; Fee; Joining date:DATE
+workout log with exercise sets reps and weight || Exercise; Sets; Reps; Weight
+weight loss tracker with date weight and waist || Weight; Waist:NUMBER
+blood pressure log with date bp sugar and notes || BP; Sugar
+medicine reminder for my mother with medicine name dose time and taken || Medicine; Dose; Dose time; Taken
+clinic patients with name age phone problem fee and next visit || Age; Phone; Problem; Fee; Next visit
+doctor appointments with patient name phone doctor dropdown dr rao dr mehta and time || Doctor:CHOICE[Dr Rao,Dr Mehta]; Time; Phone
+water intake tracker glasses per day || Glasses
+sleep tracker with sleep time wake time and hours || Hours
+yoga class members name phone batch timing morning evening fee || Batch timing:CHOICE[Morning,Evening]; Fee
+diet plan with meal breakfast lunch dinner food and calories || Meal:CHOICE[Breakfast,Lunch,Dinner]; Food; Calories:NUMBER
+period tracker with start date end date and notes || Start date:DATE; End date:DATE
+vaccination record for my baby with vaccine due date and given || Vaccine; Due; Given
+# ---- home and personal ----
+habit tracker with habit date and done || Habit; Done
+daily checklist for my shop opening
+shopping list with item quantity and bought tick || Item; Quantity; Bought:CHECK; !Bought Tick
+grocery list item quantity price bought || Item; Quantity; Price; Bought
+recipe book with ingredients and steps || Ingredients; Steps
+movie watchlist with title genre rating and watched || Genre; Rating; Watched
+birthday reminders with name phone and birthday || Birthday; Phone
+pet care for my dog with vaccination date vet visit food and weight || Weight
+plant watering schedule with plant name last watered and notes || Plant
+travel plan with place date hotel and budget || Place; Budget
+packing list for trip with item packed yes no || Item; Packed:CHECK
+maid attendance with date present and salary || Present; Salary:MONEY
+house cleaning chores with task day and done || Task; Done
+car service log with service date km reading cost and next service date || Cost; Next service date:DATE
+bike fuel log with date litres amount and odometer || Quantity; Amount; Odometer (km):NUMBER
+gift register for my wedding with name gift amount || Gift; Amount
+wedding guest list with name phone number of guests and coming || Guests:NUMBER; Coming
+diary to write my thoughts every day
+passwords list || DECLINE
+contacts list with name phone email and address || Phone; Email; Address
+# ---- sports and events ----
+cricket team players with player name role batsman bowler allrounder runs and wickets || Role:CHOICE[Batsman,Bowler,Allrounder]; Runs:NUMBER; Wickets:NUMBER; !Player Name
+football match scores with team date goals and result || Goals; Result
+event bookings with name phone event date venue guests and advance || Venue; Guests; Advance
+marriage hall bookings with family name phone date hall dropdown a b and advance || Advance
+concert tickets with buyer name ticket type regular vip and price || Ticket type:CHOICE[Regular,VIP]; Price
+tournament teams with team name captain phone and fee paid || Team name; Captain; Phone; Fee
+# ---- farm and village ----
+crop record with crop name sowing date harvest date yield in kg and sale price || Crop; Sowing date:DATE; Harvest date:DATE; Yield:NUMBER; Sale price:MONEY
+dairy farm milk collection with farmer name morning litres evening litres fat and amount || Morning litres:NUMBER; Evening litres:NUMBER; Fat:NUMBER; Amount
+poultry farm eggs collected per day and sold
+cattle record with animal name breed age and milk per day || Breed; Age
+fertilizer purchases with item quantity price and supplier || Supplier; Quantity; Price
+tractor rent jobs with farmer name acres rate and amount || Acres:NUMBER; Rate; Amount
+# ---- work and business ----
+employee salary register name salary month paid || Salary:MONEY; Month; Paid
+labour attendance with worker name days worked daily wage and total || Days worked; Daily wage; Total pay
+leads with name phone interest follow up date and status || Interest; Follow up; Status
+job applications with company role applied date status || Company; Role; Status
+invoice register with client name invoice number amount gst and paid || Invoice number; Amount; Paid
+delivery boy trips with date orders delivered and kms || Orders:NUMBER; Kilometres:NUMBER
+taxi trips with date from to km and fare || Fare:MONEY
+construction site materials with material quantity rate supplier and date || Material; Quantity; Rate; Supplier
+visitor register with name phone purpose and in time || Purpose; Phone
+complaints register with customer name complaint status and date || Status
+ngo donations with donor name amount payment mode cash upi cheque and date || Payment mode:CHOICE[Cash,UPI,Cheque]; Amount; !Cheque
+temple donations with devotee name amount and purpose || Amount; Purpose
+volunteer list with name phone task and date || Task
+vehicle service centre with vehicle number owner phone service type oil change, tyre, general and charge || Vehicle number; Service type:CHOICE[Oil change,Tyre,General]; Charge
+catering orders with customer event date number of plates menu and advance || Plates:NUMBER; Advance
+photography bookings with client phone shoot date package basic gold platinum advance || Package:CHOICE[Basic,Gold,Platinum]; Advance
+office meeting notes with date topic and action items || Topic
+project tasks with task owner priority high medium low due date and status || Priority:CHOICE[High,Medium,Low]; Due; Status
+# ---- tools ----
+counter for push ups and squats
+counter for laps
+gst calculator
+calculator for emi
+timer for 10 minutes
+stopwatch
+bmi calculator
+# ---- vague and short requests ----
+an app for my shop
+something for my students
+track my money
+make an app || DECLINE
+app for my small business
+keep track of things i lend
+i sell sarees from home, make me an app || Selling price
+i run a tuition centre and need to track fees || Fee
+i have a dairy and deliver milk to 30 houses || Quantity
+i want to remember who owes me money || Amount
+help me manage my gym || Fee
+# ---- Hinglish ----
+mujhe ek app chahiye jisme customer ka naam phone aur udhaar ho || Name; Phone; Amount; !Ka Naam; !Udhaar
+dukaan ka hisab rakhne ka app banao saman ka naam quantity aur price || Quantity; Price
+doodh wale ka hisab naam litre aur paise || Quantity; Amount
+kirana dukaan udhaar khata naam phone aur baki || Phone
+students ki fees ka app naam class fees aur paid || Class; Fee; Paid
+gym members ka app naam phone fees aur joining date || Fee; Joining date
+mere kharche ka app || Amount
+shaadi ke mehmaano ki list naam phone aur kitne log || Phone
+# ---- Hindi ----
+दूध वाले का हिसाब रखने का ऐप बनाओ नाम लीटर और पैसे || Quantity; Amount; @Milk
+किराने की दुकान का उधार खाता नाम फोन और बाकी रकम || Phone; !Amount
+छात्रों की फीस का ऐप नाम कक्षा फीस || Class; Fee
+मेरे खर्चों का हिसाब || Amount
+दर्जी के ऑर्डर नाम फोन नाप और डिलीवरी की तारीख || Phone; Measurements; Due
+मरीजों का रजिस्टर नाम उम्र फोन और बीमारी || Age; Phone
+स्टॉक का ऐप सामान मात्रा और कीमत || Quantity; Price
+जिम के मेंबर नाम फोन फीस || Phone; Fee
+किराएदारों का हिसाब नाम कमरा किराया || Room; Rent
+हाजिरी रजिस्टर नाम तारीख || Date
+# ---- Kannada ----
+ಹಾಲಿನ ಲೆಕ್ಕ ಆ್ಯಪ್ ಹೆಸರು ಲೀಟರ್ ಮತ್ತು ಹಣ || Quantity; Amount
+ಅಂಗಡಿಯ ಸಾಲದ ಪುಸ್ತಕ ಹೆಸರು ಫೋನ್ ಮತ್ತು ಬಾಕಿ || Phone
+ಟ್ಯೂಷನ್ ಶುಲ್ಕ ಹೆಸರು ತರಗತಿ ಶುಲ್ಕ || Class; Fee
+ನನ್ನ ಖರ್ಚುಗಳ ಲೆಕ್ಕ || Amount
+ಟೈಲರಿಂಗ್ ಆರ್ಡರ್ ಹೆಸರು ಫೋನ್ ಅಳತೆ ಡೆಲಿವರಿ || Phone; Measurements
+ರೋಗಿಗಳ ದಾಖಲೆ ಹೆಸರು ವಯಸ್ಸು ಫೋನ್ || Age; Phone
+ಬಾಡಿಗೆದಾರರ ಲೆಕ್ಕ ಹೆಸರು ಕೊಠಡಿ ಬಾಡಿಗೆ || Room; Rent
+# ---- more varied wording ----
+i need an app where i can note every customer who buys on credit, their phone, how much they owe and when they paid || Phone; Amount
+build a tracker for my tiffin service with customer name meals per month amount and paid status || Meals; Amount; Paid
+create a simple register for my photocopy shop to note pages and money each day || Pages; Amount
+an app to track how many t-shirts i sold and how many are left with profit || Sold; Remaining; Profit / Loss
+keep a list of my books lent to friends with friend name book and date given || Book; Date given
+app for my coaching institute where i keep student name, batch, fees paid and fees pending || Batch; Fee
+my bakery needs an order book: customer, phone, item, quantity, price, delivery date || Phone; Item; Quantity; Price; Due
+please make a gym app: member name, phone, plan (monthly, quarterly, yearly), fee, start date || Plan:CHOICE[Monthly,Quarterly,Yearly]; Fee; Start date:DATE
+track my car with fuel date litres cost and kilometres || Quantity; Cost
+a register for my hostel with student name room parent phone fee and paid || Room; Parent phone; Fee; Paid
+make a fruit juice stall app to note juice type orange mosambi pineapple glasses and amount || Juice type:CHOICE[Orange,Mosambi,Pineapple]; Glasses; Amount
+app to manage orders of homemade chocolates with customer phone box size small large quantity and paid || Box size:CHOICE[Small,Large]; Quantity; Paid
+i teach yoga at home, need students name phone and fees each month || Phone; Fee
+an expense tracker for my trip with expense category food hotel travel shopping and amount || Category:CHOICE[Food,Hotel,Travel,Shopping]; Amount
+i want a stock app for my mobile accessories shop with product brand quantity cost price selling price || Product; Brand; Stock; Cost price; Selling price
+record water can deliveries with house number cans and amount || House number; Cans:NUMBER; Amount
+milk delivery with customer name morning and evening litres and monthly amount || Morning litres; Evening litres; Amount
+newspaper delivery customers with name address paper type and monthly bill || Address; Paper type; Bill:MONEY
+scrap shop purchases with item type weight rate and amount || Weight; Rate; Amount
+two wheeler showroom enquiries with name phone model and follow up date || Phone; Model; Follow up
+make an app for my shop with item name, size dropdown small medium large, quantity, cost price, selling price, profit and gst, remind me when stock is low || Item; Size:CHOICE[small,medium,large]; Cost price; Selling price; !Cost
+make an app for my clothing shop with item name size dropdown small medium large quantity cost price selling price profit and gst remind me when stock is low || Size:CHOICE[small,medium,large]; Cost price; Selling price; !Cost
+pet grooming bookings with pet name owner phone breed service bath haircut nail trim date and charge || Breed; Service:CHOICE[bath,haircut,nail trim]; Charge
+school bus fees with student name class route monthly fee and paid || Route; Fee; Paid
+wedding gift register with guest name gift amount and relation || Gift; Amount; Relation
+ngo volunteer hours with volunteer name phone event hours and date || Hours:NUMBER; Event
+recipe book with dish name ingredients steps cooking time and veg or non veg || Ingredients; Steps
+cricket team players with player name role batsman bowler all rounder matches runs wickets || Role:CHOICE[batsman,bowler,all rounder]; Runs:NUMBER; Wickets:NUMBER
+fish market sales with fish type kg rate and amount || Rate; Amount
+mobile repair shop with customer name phone model problem estimate advance and delivery date || Model; Problem; Advance
+borewell water supply with customer tanks delivered rate and paid || Rate; Paid
+plant nursery stock with plant name pot size small medium large price and quantity || Pot size:CHOICE[small,medium,large]; Price
+track my blood sugar with date fasting after food and notes || Fasting:NUMBER; Notes
+salon staff commission with staff name service amount commission percent and date || Amount
+hostel mess attendance with student name breakfast lunch dinner tick and date || Date
+car rental with customer name car model days rent per day deposit and return date || Deposit; Return date:DATE
+coaching class test marks with student name subject marks out of and test date || Marks:NUMBER; Out of:NUMBER
+temple donations with devotee name gotra amount and receipt no || Amount; Receipt no
+event tickets sold with buyer name phone ticket type gold silver quantity and amount || Ticket type:CHOICE[gold,silver]; Quantity; Amount
+house maid salary with name month days absent salary and paid || Salary; Paid
+sweet shop orders with customer name sweet kg advance and delivery date || Advance
+bakery daily production with item made sold wasted and date || Date
+dog vaccination record with dog name vaccine date and next due date || Vaccine
+gym diet log with meal breakfast lunch dinner snacks calories and protein || Meal:CHOICE[breakfast,lunch,dinner,snacks]; Calories:NUMBER
+rent collection for my shops with tenant name shop number rent due date and paid || Rent; Paid
+farmers milk payment with farmer name litres fat rate amount and date || Rate; Amount
+dukaan ki udhaar list banao jisme grahak ka naam phone aur amount ho || Phone; Amount
+mujhe ek app chahiye jisme student ka naam class aur fees ho || Class; Fee
+ಗ್ರಾಹಕರ ಹೆಸರು ಫೋನ್ ಮತ್ತು ಬಾಕಿ ಇರುವ ಸಾಲದ ಪುಸ್ತಕ ಮಾಡಿ || Phone
+दूध वालों के लिए ऐप बनाओ जिसमें नाम लीटर और रकम हो || Amount
+track books i read with title author pages rating and finished date || Title; Author; Pages:NUMBER
+garage service jobs with vehicle number owner name phone work done parts cost labour charge and total || Vehicle number
+pet records with name breed and photo || Name; Breed; Photo:PHOTO; !Pet
+staff list with name phone and photo || Phone:PHONE; Photo:PHOTO
+lost and found register with item place date and picture || Place; Date:DATE; Photo:PHOTO
+product catalogue with item price and image || Price:MONEY; Photo:PHOTO
+Make an app for my bakery with item name, made, sold, wasted, cost price and selling price, and profit || @Bakery Stock; Item; Made:NUMBER; Sold:NUMBER; Wasted:NUMBER; Remaining; Cost price:MONEY; Selling price:MONEY; Profit / Loss:MONEY; !Stock; !Profit %; !Expenses
+Make an app for my bakery with item name, made, sold, wasted, cost price and selling price, profit || @Bakery Stock; Made; Wasted; Profit / Loss; !Stock; !Profit %; !Expenses
+bakery stock with item made sold wasted cost price selling price and profit percentage || @Bakery Stock; Made; Profit / Loss; Profit %; !Stock; !Expenses
+make an app for my sweet shop with item name, produced, sold, cost price, selling price and profit margin || @Sweet Shop Stock; Made; Sold; Profit %; !Stock; !Expenses
+shop stock with item quantity sold cost price selling price expenses and profit || Stock; Sold; Expenses:MONEY; Profit / Loss; !Profit %
+make an app for my tailoring shop with customer name, phone, dress type shirt pant kurta blouse, measurements, advance, balance, delivery date and photo of the cloth, remind me one day before delivery || Dress type:CHOICE[Shirt,Pant,Kurta,Blouse]; Measurements; Advance; Cloth photo:PHOTO; !Item
+make an app for my kirana shop credit book with customer name, phone, items taken, amount, paid and due date with reminder || Name; Phone:PHONE; Items taken; Amount; Due:DATE; !Item; !Taken
+make an app for my tuition classes with student name, parent phone, class 8 9 10, monthly fee, paid or not and remind me on the 5th of every month || Class:CHOICE[8,9,10]; Parent phone:PHONE; Fee
+track fees with name, standard 8 9 10 and fee || Class:CHOICE[8,9,10]; !8; !Standard
+mere dukaan ke liye ek app banao jisme item, kitna bika, kitna bacha aur munafa ho || Item; Sold:NUMBER; Remaining; Profit / Loss; !Kitna bika
+dukaan ka hisaab app banao jisme saman ka naam, kitna aaya, kitna bika, khareed daam, bechne ka daam aur munafa ho || Item; Stock:NUMBER; Sold:NUMBER; Cost price; Selling price; Profit / Loss
+tuition ke liye app banao jisme bachche ka naam, kaksha 8 9 10, fees aur har mahine 5 tarikh ko yaad dilao || Name; Class:CHOICE[8,9,10]; Fee; !Month; !Har mahine
+make a pet care app with name, breed and photo of the pet || Breed; Pet photo:PHOTO

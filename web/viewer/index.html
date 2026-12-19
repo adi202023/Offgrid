@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#2E6B4F">
+<title>Offgrid Studio page</title>
+<!--
+  The viewer for pages put online from the Offgrid Studio app.
+  Everything shown comes from the part of the link after "#", which browsers never send to the
+  server: this file is the same for every shop and the host never sees anyone's entries.
+  Values arrive already written in the shop's language; this page only lays them out.
+  No fonts, scripts or images are loaded from anywhere else.
+-->
+<style>
+:root{--paper:#FBF7EE;--ink:#1F2A24;--soft:#5C6A62;--line:#E4DCCB;--brand:#2E6B4F;--card:#FFFFFF;--amber:#9A6A00}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Noto Sans Kannada",sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 18px 44px}
+header{border-bottom:3px double var(--line);padding-bottom:18px;margin-bottom:18px}
+h1{font-size:clamp(1.7rem,6vw,2.3rem);line-height:1.15;margin:0 0 6px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.about{margin:0 0 14px;color:var(--soft);white-space:pre-line}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts a{display:inline-block;text-decoration:none;padding:10px 16px;border-radius:999px;font-weight:600}
+.call{background:var(--brand);color:#fff}
+.wa{border:1.5px solid var(--brand);color:var(--brand)}
+a:focus-visible,input:focus-visible{outline:3px solid #E0A526;outline-offset:2px}
+input{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:14px;color:var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.top{display:flex;gap:12px;align-items:baseline;justify-content:space-between}
+h2{font-size:1.1rem;margin:0;overflow-wrap:anywhere}
+b{font-size:1.1rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+li p{margin:4px 0 0;color:var(--soft);overflow-wrap:anywhere}
+li p span{color:var(--ink);font-weight:600;margin-right:4px}
+li a{color:var(--brand)}
+.note{color:var(--ink)}
+li.off{opacity:.55}
+em{display:inline-block;margin-top:8px;font-style:normal;font-size:.85rem;border:1px solid var(--soft);border-radius:6px;padding:1px 8px}
+.total{display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem;padding:12px 4px;border-top:2px solid var(--line);margin-top:4px;font-variant-numeric:tabular-nums}
+.empty,.hint{color:var(--soft)}
+.more{color:var(--amber);font-size:.9rem}
+footer{margin-top:26px;color:var(--soft);font-size:.85rem}
+[hidden]{display:none!important}
+@media (prefers-color-scheme:dark){:root{--paper:#141A16;--ink:#ECE7DC;--soft:#A9B3AC;--line:#2C3630;--card:#1C241F;--brand:#7CC3A0;--amber:#E0B04F}.call{color:#10241A}}
+</style>
+</head>
+<body>
+<main id="page" hidden>
+<header>
+<h1 id="name"></h1>
+<p class="about" id="about" hidden></p>
+<div class="acts" id="acts" hidden></div>
+</header>
+<input id="q" type="search" hidden autocomplete="off">
+<ul id="list"></ul>
+<div class="total" id="total" hidden></div>
+<footer><span id="upd"></span><br><span class="more" id="more" hidden></span><span id="more-br" hidden><br></span><span id="foot"></span></footer>
+</main>
+<main id="nothing" hidden>
+<header><h1>Offgrid Studio</h1></header>
+<p class="hint">This page shows a list that a shop or teacher made on their phone. Open the full link they sent you, or scan their QR code again.</p>
+</main>
+<script>
+"use strict";
+// ---- raw deflate (RFC 1951), small and dependency-free so every browser can read the link ----
+var LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],
+    LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],
+    DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],
+    DE=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13],
+    ORD=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+function inflate(src){
+  var pos=0,buf=0,cnt=0,out=[],MAX=4e6;
+  function bit(){if(!cnt){if(pos>=src.length)throw new Error("short");buf=src[pos++];cnt=8}var b=buf&1;buf>>>=1;cnt--;return b}
+  function bits(n){var v=0;for(var i=0;i<n;i++)v|=bit()<<i;return v}
+  function table(len){var count=new Array(16).fill(0),offs=new Array(16).fill(0),sym=[],i;
+    for(i=0;i<len.length;i++)count[len[i]]++;count[0]=0;
+    for(i=1;i<16;i++)offs[i]=offs[i-1]+count[i-1];
+    for(i=0;i<len.length;i++)if(len[i])sym[offs[len[i]]++]=i;
+    return {count:count,sym:sym}}
+  function decode(t){var code=0,first=0,index=0;
+    for(var l=1;l<16;l++){code|=bit();var c=t.count[l];if(code-c<first)return t.sym[index+(code-first)];index+=c;first+=c;first<<=1;code<<=1}
+    throw new Error("code")}
+  var fixL,fixD,final;
+  do{
+    final=bit();var type=bits(2),lit,dist;
+    if(type===0){cnt=0;if(pos+4>src.length)throw new Error("short");var n=src[pos]|(src[pos+1]<<8);pos+=4;
+      if(pos+n>src.length)throw new Error("short");for(var s=0;s<n;s++)out.push(src[pos++]);continue}
+    if(type===1){
+      if(!fixL){var a=[],i;for(i=0;i<288;i++)a.push(i<144?8:i<256?9:i<280?7:8);fixL=table(a);a=[];for(i=0;i<30;i++)a.push(5);fixD=table(a)}
+      lit=fixL;dist=fixD}
+    else if(type===2){
+      var hl=bits(5)+257,hd=bits(5)+1,hc=bits(4)+4,cl=new Array(19).fill(0),k;
+      for(k=0;k<hc;k++)cl[ORD[k]]=bits(3);
+      var ct=table(cl),lens=[];
+      while(lens.length<hl+hd){var y=decode(ct);
+        if(y<16)lens.push(y);
+        else if(y===16){if(!lens.length)throw new Error("rep");var pv=lens[lens.length-1],r=3+bits(2);while(r--)lens.push(pv)}
+        else{var z=y===17?3+bits(3):11+bits(7);while(z--)lens.push(0)}}
+      if(lens.length>hl+hd)throw new Error("lens");
+      lit=table(lens.slice(0,hl));dist=table(lens.slice(hl))}
+    else throw new Error("type");
+    for(;;){var sy=decode(lit);
+      if(sy<256){out.push(sy)}
+      else if(sy===256)break;
+      else{sy-=257;if(sy>28)throw new Error("len");var ln=LB[sy]+bits(LE[sy]),ds=decode(dist);if(ds>29)throw new Error("dist");
+        var d=DB[ds]+bits(DE[ds]);if(d>out.length)throw new Error("far");
+        for(var j=0;j<ln;j++)out.push(out[out.length-d])}
+      if(out.length>MAX)throw new Error("big")}
+  }while(!final);
+  return new Uint8Array(out)}
+function unpack(s){
+  s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";
+  var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return new TextDecoder("utf-8").decode(inflate(u))}
+
+// ---- the page ----
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e}
+function str(v){return typeof v==="string"?v:v==null?"":String(v)}
+function phone(v){v=str(v).replace(/\D/g,"");return /^[6-9]\d{9}$/.test(v)?v:null}
+function show(d){
+  var $=function(id){return document.getElementById(id)};
+  var i=d.i&&typeof d.i==="object"?d.i:{};
+  if(typeof d.l==="string"&&/^[a-z]{2}$/.test(d.l))document.documentElement.lang=d.l;
+  var name=str(d.n)||"Offgrid Studio";
+  document.title=name;$("name").textContent=name;
+  if(str(d.a)){$("about").textContent=str(d.a);$("about").hidden=false}
+  var ph=phone(d.p);
+  if(ph){var acts=$("acts"),c=el("a","call",(str(i.call)||"Call")+" "+ph.slice(0,5)+" "+ph.slice(5));c.href="tel:+91"+ph;acts.appendChild(c);
+    var w=el("a","wa","WhatsApp");w.href="https://wa.me/91"+ph;w.rel="noopener noreferrer";w.target="_blank";acts.appendChild(w);acts.hidden=false}
+  var h=Array.isArray(d.h)?d.h.map(str):[],k=Array.isArray(d.k)?d.k:[],rows=Array.isArray(d.r)?d.r:[];
+  var ti=+d.ti,pi=+d.pi,ci=+d.ci,list=$("list");
+  if(!(ti>=0&&ti<h.length))ti=h.length?0:-1;
+  if(!(pi>=0&&pi<h.length)||pi===ti)pi=-1;
+  if(!(ci>=0&&ci<h.length))ci=-1;
+  if(!rows.length)list.appendChild(el("p","empty",str(i.none)||"No entries yet"));
+  rows.forEach(function(r){
+    if(!Array.isArray(r))return;
+    var li=el("li"),off=r[h.length]===0,top=el("div","top");
+    if(off)li.className="off";
+    top.appendChild(el("h2",null,ti>=0&&str(r[ti])?str(r[ti]):"—"));
+    if(pi>=0&&str(r[pi]))top.appendChild(el("b",null,str(r[pi])));
+    li.appendChild(top);
+    for(var c=0;c<h.length;c++){
+      if(c===ti||c===pi||c===ci)continue;
+      var v=str(r[c]);if(!v)continue;
+      if(k[c]==="t"&&v.length>24){li.appendChild(el("p","note",v));continue}
+      var p=el("p");p.appendChild(el("span",null,h[c]));
+      var tel=k[c]==="p"?phone(v):null;
+      if(tel){var a=el("a",null,tel);a.href="tel:+91"+tel;p.appendChild(a)}else p.appendChild(document.createTextNode(v));
+      li.appendChild(p)}
+    if(off)li.appendChild(el("em",null,str(i.off)||"Not available"));
+    list.appendChild(li)});
+  if(str(d.t)){var t=$("total"),m=/^(.*\S)\s+(\S+)$/.exec(str(d.t));
+    if(m){t.appendChild(el("span",null,m[1]));t.appendChild(el("span",null,m[2]))}else t.textContent=str(d.t);t.hidden=false}
+  if(rows.length>6){var q=$("q");q.placeholder=str(i.search)||"Search";q.setAttribute("aria-label",q.placeholder);q.hidden=false;
+    q.addEventListener("input",function(){var v=q.value.toLowerCase();
+      Array.prototype.forEach.call(list.children,function(li){li.style.display=li.textContent.toLowerCase().indexOf(v)<0?"none":""})})}
+  $("upd").textContent=str(d.u);
+  var more=Math.max(0,parseInt(d.more,10)||0);
+  if(more){$("more").textContent=str(i.more||"{} older entries are kept on the phone").replace("{}",more);$("more").hidden=false;$("more-br").hidden=false}
+  $("foot").textContent=str(i.foot)||"Made on a phone with Offgrid Studio";
+  $("page").hidden=false}
+function start(){
+  var m=/[#&]d=([A-Za-z0-9_-]+)/.exec(location.hash),d=null;
+  if(m){try{d=JSON.parse(unpack(m[1]));if(!d||typeof d!=="object"||d.v!==1)d=null}catch(e){d=null}}
+  if(d)show(d);else document.getElementById("nothing").hidden=false}
+window.addEventListener("hashchange",function(){location.reload()});
+start();
+</script>
+</body>
+</html>

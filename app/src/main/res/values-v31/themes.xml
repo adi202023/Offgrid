@@ -1,0 +1,12 @@
+<resources>
+    <!-- Android 12+: the system launch screen is plain register paper, so it hands over
+         seamlessly to the animated intro (ui/components/Intro.kt) instead of a static logo.
+         Keep the first three items in step with values/themes.xml. -->
+    <style name="Theme.Offgrid" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowSplashScreenBackground">@color/paper</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

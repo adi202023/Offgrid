@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="share" path="share/" />
+    <!-- the camera app writes a photo for a photo column here; nothing else in files is reachable -->
+    <files-path name="photos" path="photos/" />
+</paths>

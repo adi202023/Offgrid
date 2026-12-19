@@ -1,0 +1,20 @@
+# build output and caches
+.gradle/
+.kotlin/
+build/
+captures/
+*.apk
+*.aab
+*.ap_
+
+# this machine only
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# never commit signing keys or secrets
+*.jks
+*.keystore
+*.p12
+.env*
