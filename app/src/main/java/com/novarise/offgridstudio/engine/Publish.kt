@@ -33,7 +33,7 @@ import java.util.zip.Inflater
 object Publish {
 
     /** Where the viewer page is hosted. The link is this address + "#d=" + the packed page. */
-    const val VIEWER_URL = "https://novarise-offgrid.netlify.app/"
+    const val VIEWER_URL = "https://adi202023.github.io/Offgrid/web/viewer/"
 
     /** Every chat app and browser keeps a link this long whole. Longer pages keep their newest entries. */
     const val MAX_LINK = 32_000

@@ -81,7 +81,8 @@ flowchart LR
 
 ### How Put online works without uploading
 
-One fixed page, `web/viewer/index.html`, is hosted once at an https address. The app compresses the entries
+One fixed page, [`web/viewer/index.html`](web/viewer/index.html), is hosted once on GitHub Pages at
+`https://adi202023.github.io/Offgrid/web/viewer/`. The app compresses the entries
 the owner ticked and packs them into the part of the link after `#`. Browsers never send that part to any
 server, so the host never sees a shop's data, and the app itself still has no internet permission.
 
@@ -125,8 +126,8 @@ The tests cover the planner (including a corpus of 234 real-world requests in th
 reader, stock sync, the web page link, reminders, and checks that every interface string has all three
 languages.
 
-Before sharing Put online links from your own build, host `web/viewer/index.html` as a static page and set its
-address in `Publish.VIEWER_URL`.
+Put online links open the viewer on this repo's GitHub Pages. A fork that hosts its own copy sets the address in
+`Publish.VIEWER_URL`.
 
 ## Project layout
 
