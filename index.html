@@ -1,6 +1,32 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Offgrid Studio</title>
-<script>location.replace("web/viewer/"+location.hash);</script>
-<meta http-equiv="refresh" content="0;url=web/viewer/">
-</head><body><p><a href="web/viewer/">Open Offgrid Studio page</a></p></body></html>
+<title>Offgrid Studio: download for Android</title>
+<meta name="description" content="Speak, type or scan a register and get a working app on your phone. Fully offline.">
+<script>if(location.hash.indexOf("#d=")===0)location.replace("web/viewer/"+location.hash);</script>
+<style>
+:root{--paper:#FBF7EE;--ink:#1F2A24;--soft:#5C6A62;--line:#E4DCCB;--brand:#2E6B4F}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:12vh 1.5rem 3rem}
+h1{font-size:clamp(2.2rem,8vw,3.2rem);line-height:1.05;margin:0 0 .75rem;letter-spacing:-.02em}
+p.lead{font-size:1.15rem;color:var(--soft);margin:0 0 2rem}
+a.get{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;font-weight:600;font-size:1.1rem;padding:1rem 1.6rem;border-radius:14px}
+a.get:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.small{color:var(--soft);font-size:.95rem;margin-top:.9rem}
+ol{padding-left:1.2rem;margin:2.5rem 0 0;border-top:1px solid var(--line);padding-top:1.5rem}
+li{margin:.4rem 0}
+footer{margin-top:3rem;color:var(--soft);font-size:.9rem}
+footer a{color:var(--brand)}
+</style></head>
+<body><main>
+<h1>Offgrid Studio</h1>
+<p class="lead">Speak, type or scan a register in English, Hindi or Kannada, and get a working app on your phone. No internet, no account.</p>
+<a class="get" href="https://github.com/adi202023/Offgrid/releases/latest/download/Offgrid-Studio.apk">Download for Android</a>
+<p class="small">197 MB · Android 8 or newer</p>
+<ol>
+<li>Open the downloaded file on your phone.</li>
+<li>If Android asks, allow installing apps from this source.</li>
+<li>Open Offgrid Studio and say what you need, like “an app for my bakery stock”.</li>
+</ol>
+<footer>Made by Team NovaRise for the iQOO Builders Cup 2026 · <a href="https://github.com/adi202023/Offgrid">Source on GitHub</a></footer>
+</main></body></html>

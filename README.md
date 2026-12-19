@@ -15,6 +15,8 @@ built entirely on the phone, in English, Hindi or Kannada.
 
 Team **NovaRise** · iQOO Builders Cup 2026, India Edition · Open Innovation
 
+**[⬇ Download the Android app (APK)](https://github.com/adi202023/Offgrid/releases/latest/download/Offgrid-Studio.apk)** · [Download page](https://adi202023.github.io/Offgrid/)
+
 </div>
 
 ---
