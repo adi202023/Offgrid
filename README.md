@@ -175,7 +175,7 @@ speech recogniser.
 
 Built by **Team NovaRise** for the iQOO Builders Cup 2026, India Edition.
 
-Team members on GitHub: [@adi202023](https://github.com/adi202023) · [@Tarunthegeek](https://github.com/Tarunthegeek)
+Team members on GitHub: [@adi202023](https://github.com/adi202023) · [@Tarunthegeek](https://github.com/Tarunthegeek) · [@sumukhanirudh7-cmyk](https://github.com/sumukhanirudh7-cmyk)
 
 ## Licences
 
