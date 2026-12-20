@@ -171,6 +171,10 @@ Kotlin · Jetpack Compose · ML Kit text recognition (bundled Latin and Devanaga
 Kannada model) · sherpa-onnx with Shruti hearing models and MMS voices · ZXing (QR) · Android's on-device
 speech recogniser.
 
+## Team
+
+Built by **Team NovaRise** for the iQOO Builders Cup 2026, India Edition.
+
 ## Licences
 
 - **Fonts:** Plus Jakarta Sans, Anek Latin, Anek Devanagari, Anek Kannada and Kalam are under the SIL Open Font License 1.1.
