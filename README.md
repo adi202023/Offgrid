@@ -175,6 +175,8 @@ speech recogniser.
 
 Built by **Team NovaRise** for the iQOO Builders Cup 2026, India Edition.
 
+Team members on GitHub: [@adi202023](https://github.com/adi202023) · [@Tarunthegeek](https://github.com/Tarunthegeek)
+
 ## Licences
 
 - **Fonts:** Plus Jakarta Sans, Anek Latin, Anek Devanagari, Anek Kannada and Kalam are under the SIL Open Font License 1.1.
