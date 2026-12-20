@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -180,13 +181,16 @@ fun VoiceScreen(nav: NavHostController, appId: String?) {
     var extending by remember { mutableStateOf(false) }
     var pieces by remember { mutableIntStateOf(0) }
     var lastHeard by remember { mutableStateOf("") }
+    // "Done" (or the mic) tapped while talking: build from what was heard, without listening on for more.
+    var finishNow by remember { mutableStateOf(false) }
+    fun done() { finishNow = true; extending = false; speech.stop() }
     // Listening for more after a whole request: if nothing new comes within a few seconds, finish with what was heard.
     LaunchedEffect(extending, st.listening, st.partial, st.voiced) {
         if (!extending || !st.listening) return@LaunchedEffect
         // once new words come, the recogniser ends by itself when they stop; only silence is cut short here
         if (st.partial.trim() != st.carried.trim()) return@LaunchedEffect
         // a voice (or a noisy room) with no words yet gets longer before the mic is closed
-        kotlinx.coroutines.delay(if (st.voiced) 6500 else 4000)
+        kotlinx.coroutines.delay(if (st.voiced) 6000 else 4000)
         speech.stop()
     }
     val debugListen by com.novarise.offgridstudio.Session.debugListen.collectAsState()
@@ -208,6 +212,7 @@ fun VoiceScreen(nav: NavHostController, appId: String?) {
                    else Planner.bestOf(options)
         // "Make me an app…" and a pause: the person hasn't finished. Listen for the rest once, then join them.
         // Listening on after a pause brought more words: listen once more, so a sentence said in pieces arrives whole.
+        if (finishNow) { finishNow = false; extending = false; process(pick); return@LaunchedEffect }
         if (app == null && extending && pieces < 4 && heard.trim() != lastHeard.trim() && st.error == null) {
             pieces++; lastHeard = heard
             speech.continueAfter(heard)
@@ -223,7 +228,8 @@ fun VoiceScreen(nav: NavHostController, appId: String?) {
             }
             // A whole request, then a breath: "…with phone number," … "remind me 2 days before".
             // Keep the mic open a few seconds for the rest; silence ends it with what was said.
-            if (r is Planner.Built) {
+            // heard in one unbroken session, pauses and all: it is the whole request, so no second listen
+            if (r is Planner.Built && !st.continuous) {
                 waitedForRest = true
                 extending = true
                 pieces = 1; lastHeard = pick
@@ -241,7 +247,8 @@ fun VoiceScreen(nav: NavHostController, appId: String?) {
     }
 
     fun toggleMic() {
-        if (st.listening) { speech.stop(); return }
+        if (st.listening) { if (st.partial.isNotBlank()) done() else speech.stop(); return }
+        finishNow = false
         result = null
         request = ""   // a new try must not show the last one's words under "You said"
         waitedForRest = false
@@ -317,8 +324,9 @@ fun VoiceScreen(nav: NavHostController, appId: String?) {
             AnimatedContent(
                 targetState = when {
                     st.listening && st.partial.isBlank() -> "…"
+                    st.listening -> st.partial
+                    request.isNotBlank() -> request   // what was sent, after any fix by typing
                     st.partial.isNotBlank() -> st.partial
-                    request.isNotBlank() -> request
                     else -> ""
                 },
                 transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
@@ -332,12 +340,27 @@ fun VoiceScreen(nav: NavHostController, appId: String?) {
                         Eyebrow(if (st.listening) "Listening" else "You said")
                         Spacer(Modifier.height(6.dp))
                         Text(if (t == "…") t else "“$t”", style = com.novarise.offgridstudio.ui.theme.Handwriting.copy(fontSize = 25.sp, lineHeight = 34.sp), color = Ink.brand, textAlign = TextAlign.Center)
+                        // A misheard word is fixed by typing: the words go into the box below, ready to correct and send.
+                        if (!st.listening && t == request && !(typing && typed == request && (result == null || result is Planner.Declined))) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(Modifier.clip(RoundedCornerShape(50)).background(Ink.card).pressable({ typed = request; result = null; typing = true; focusTick++ })
+                                .padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Edit, null, tint = Ink.brand, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Fix the words", style = MaterialTheme.typography.labelLarge, color = Ink.ink)
+                            }
+                        }
                     }
                 }
             }
             AnimatedVisibility(st.listening && st.carried.isNotBlank(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                Text(if (extending) "Anything more? Keep talking, or tap the mic to finish." else "Go on: what is the app for?",
-                    style = MaterialTheme.typography.titleMedium, color = Ink.brand, textAlign = TextAlign.Center,
+                Text(if (extending) "Still listening… add more, or pause and it builds by itself." else "Go on: what is the app for?",
+                    style = if (extending) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium, color = if (extending) Ink.soft else Ink.brand, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+            }
+            if (st.listening && st.partial.isNotBlank() && st.carried.isBlank()) {
+                Text("Take your time, short pauses are fine. Stop for a few seconds when done, or tap Done.",
+                    style = MaterialTheme.typography.bodyMedium, color = Ink.soft, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
             }
             if (st.listening) {
@@ -430,6 +453,9 @@ fun VoiceScreen(nav: NavHostController, appId: String?) {
                     }, Modifier.weight(1.4f))
                 }
                 else -> {
+                    if (st.listening && st.partial.isNotBlank()) {
+                        PrimaryButton(if (changing) "Done" else "Done, build it", { done() }, Modifier.fillMaxWidth())
+                    } else {
                     AnimatedVisibility(typing) {
                         OutlinedTextField(
                             typed, { typed = it },
@@ -437,7 +463,7 @@ fun VoiceScreen(nav: NavHostController, appId: String?) {
                                 // A hardware Enter: act on key-up, so the key-up can't land on another button.
                                 if (e.key == Key.Enter || e.key == Key.NumPadEnter) { if (e.type == KeyEventType.KeyUp) submitTyped(); true } else false
                             },
-                            singleLine = true,
+                            singleLine = false, maxLines = 5,
                             placeholder = { Text(if (changing) "e.g. add a phone number column" else "e.g. an app for my tailoring orders", color = Ink.faint) },
                             shape = RoundedCornerShape(16.dp),
                             colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Ink.card, unfocusedContainerColor = Ink.card, unfocusedBorderColor = Ink.line),
@@ -447,6 +473,7 @@ fun VoiceScreen(nav: NavHostController, appId: String?) {
                         )
                     }
                     if (!typing) GhostButton("Type instead", { typing = true }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Keyboard)
+                    }
                 }
             }
         }
@@ -463,15 +490,19 @@ private fun PlanPreview(plan: AppPlan, understood: List<String>, onRename: (Stri
                 Spacer(Modifier.height(4.dp))
                 // The name can be changed here, before anything is built (a misheard word, a shop's own name).
                 var name by remember(plan.id) { mutableStateOf(com.novarise.offgridstudio.i18n.tr(plan.name)) }
+                val nameFocus = remember { androidx.compose.ui.focus.FocusRequester() }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.foundation.text.BasicTextField(
                         name, { v -> name = v.take(40); if (v.isNotBlank()) onRename(v.trim().take(40)) },
                         textStyle = MaterialTheme.typography.headlineSmall.copy(color = Ink.ink),
                         singleLine = true,
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(Ink.brand),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).focusRequester(nameFocus),
                     )
-                    Icon(Icons.Rounded.Edit, com.novarise.offgridstudio.i18n.tr("Rename"), tint = Ink.faint, modifier = Modifier.size(18.dp))
+                    // the pencil is a button too: it opens the name for typing, like tapping the name
+                    Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).then(Modifier.clickable { nameFocus.requestFocus() }), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Edit, com.novarise.offgridstudio.i18n.tr("Rename"), tint = Ink.faint, modifier = Modifier.size(18.dp))
+                    }
                 }
                 if (understood.any { it.contains("made from your words") }) {
                     Text("Made from your words. Tap the name to change it.", style = MaterialTheme.typography.bodySmall, color = Ink.faint)

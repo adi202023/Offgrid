@@ -1,5 +1,7 @@
 package com.novarise.offgridstudio.ui.components
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -156,42 +158,67 @@ fun OfflinePill(modifier: Modifier = Modifier, dark: Boolean = false) {
     }
 }
 
-/** The microphone button. While listening, a ring of short ink strokes grows and shrinks with the voice. */
+/**
+ * The microphone: an orange button in a steel dial, with a sound wave on each side.
+ * Idle, the waves breathe gently; while listening they rise and fall with the voice level.
+ */
 @Composable
 fun MicButton(listening: Boolean, level: Float, onClick: () -> Unit, size: Dp = 96.dp) {
-    val smooth by animateFloatAsState(level, spring(stiffness = Spring.StiffnessMediumLow), label = "lvl")
+    val flame = Color(0xFFFF6A1F); val ember = Color(0xFFE5500C)
+    val smooth by animateFloatAsState(level.coerceIn(0f, 1f), spring(stiffness = Spring.StiffnessMediumLow), label = "lvl")
     val on by animateFloatAsState(if (listening) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 320f), label = "on")
     val t = rememberInfiniteTransition(label = "idle")
-    val turn by t.animateFloat(0f, 360f, infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "turn")
-    val wob by t.animateFloat(0f, 6.283f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "wob")
+    val wob by t.animateFloat(0f, 6.283f, infiniteRepeatable(tween(if (listening) 700 else 2400, easing = LinearEasing)), label = "wob")
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    val dip by animateFloatAsState(if (pressed) 0.92f else 1f, spring(dampingRatio = 0.5f, stiffness = 800f), label = "dip")
-    Box(Modifier.size(size * 2.1f), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size * 2.1f).graphicsLayer { rotationZ = turn * on }) {
-            val r0 = size.toPx() / 2
-            val n = 56
-            for (i in 0 until n) {
-                val a = i * 6.2832f / n
-                val ripple = 0.5f + 0.5f * kotlin.math.sin(wob + i * 0.9f) * kotlin.math.cos(i * 2.3f)
-                val len = r0 * (0.06f + on * (0.10f + 0.55f * smooth * ripple))
-                val start = r0 * 1.13f
-                val dx = kotlin.math.cos(a); val dy = kotlin.math.sin(a)
-                drawLine(
-                    Ink.red.copy(alpha = 0.22f + 0.55f * on),
-                    Offset(center.x + dx * start, center.y + dy * start),
-                    Offset(center.x + dx * (start + len), center.y + dy * (start + len)),
-                    strokeWidth = 2.2.dp.toPx(), cap = StrokeCap.Round,
-                )
+    val dip by animateFloatAsState(if (pressed) 0.93f else 1f, spring(dampingRatio = 0.5f, stiffness = 800f), label = "dip")
+    val dial = size * 1.3f
+    Box(Modifier.fillMaxWidth().height(dial + 16.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val cy = this.size.height / 2
+            val gap = 4.dp.toPx(); val w = 3.5.dp.toPx()
+            val inner = dial.toPx() / 2 + 10.dp.toPx()
+            val n = ((this.size.width / 2 - inner) / (w + gap)).toInt().coerceAtLeast(0)
+            // how loud: a calm breath when idle, the live level while listening
+            val loud = 0.55f * (1f - on) + on * (0.3f + 0.7f * smooth)
+            for (side in listOf(-1, 1)) for (i in 0 until n) {
+                val x = this.size.width / 2 + side * (inner + i * (w + gap))
+                val far = i.toFloat() / n
+                val shape = (0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin(far * 7.5f + 0.6f))) * (1f - far).let { it * it }
+                val ripple = 0.55f + 0.45f * kotlin.math.abs(kotlin.math.sin(wob + i * 0.7f + side))
+                val h = 5.dp.toPx() + dial.toPx() * 0.6f * shape * ripple * loud * 1.8f
+                val c = when { far > 0.82f -> Color(0xFF4A4038); far > 0.62f -> Color(0xFFF7B98F); else -> flame }
+                drawLine(c, Offset(x, cy - h / 2), Offset(x, cy + h / 2), strokeWidth = w, cap = StrokeCap.Round)
             }
         }
+        // the steel dial, its ticks lighting up orange with the voice
         Box(
-            Modifier.size(size).graphicsLayer { scaleX = dip; scaleY = dip }.clip(CircleShape).background(Ink.red)
-                .clickable(interactionSource = press, indication = null, onClick = onClick),
+            Modifier.size(dial).graphicsLayer { val k = 1f + 0.04f * on * smooth; scaleX = k; scaleY = k }
+                .shadow(12.dp, CircleShape, spotColor = Color(0x55000000)).clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFDFDFC), Color(0xFFC9C6C1), Color(0xFFF3F2EF))))
+                .drawBehind {
+                    val r = this.size.minDimension / 2
+                    val lit = (72 * on * smooth).toInt()
+                    for (k in 0 until 72) {
+                        val a = k * 6.2832f / 72 - 1.5708f
+                        val o = r - 3.dp.toPx(); val l = if (k % 6 == 0) 8.dp.toPx() else 4.5.dp.toPx()
+                        drawLine(if (k < lit) flame else Color(0x66403A33),
+                            center + Offset(kotlin.math.cos(a) * o, kotlin.math.sin(a) * o),
+                            center + Offset(kotlin.math.cos(a) * (o - l), kotlin.math.sin(a) * (o - l)), 1.dp.toPx())
+                    }
+                },
             contentAlignment = Alignment.Center,
         ) {
-            androidx.compose.animation.Crossfade(listening, label = "micIcon") { l ->
-                Icon(if (l) Icons.Rounded.Stop else Icons.Rounded.Mic, com.novarise.offgridstudio.i18n.tr(if (l) "Stop" else "Speak"), tint = Color.White, modifier = Modifier.size(size * 0.4f))
+            Box(
+                Modifier.size(size).graphicsLayer { scaleX = dip; scaleY = dip }
+                    .shadow(8.dp, CircleShape, spotColor = ember).clip(CircleShape)
+                    .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFFFF9A4D), flame, ember)))
+                    .clickable(interactionSource = press, indication = null, onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.animation.Crossfade(listening, label = "micIcon") { l ->
+                    Icon(if (l) Icons.Rounded.Stop else Icons.Rounded.Mic, com.novarise.offgridstudio.i18n.tr(if (l) "Stop" else "Speak"), tint = Color.White, modifier = Modifier.size(size * 0.4f))
+                }
             }
         }
     }

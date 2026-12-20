@@ -41,7 +41,7 @@ class EverydayAppsTest {
             "hotel room bookings with check in and check out" to "Room Bookings",
             "school bus students with pickup point" to "School Transport",
             "blood donors list with blood group" to "Blood Donors",
-            "volunteer list for temple festival" to "Volunteers",
+            "volunteer list for temple festival" to "Temple Volunteers",
             "bike rental with deposit" to "Rentals",
             "wedding gift register" to "Gift Register",
             "event guest list with RSVP" to "Guest List",

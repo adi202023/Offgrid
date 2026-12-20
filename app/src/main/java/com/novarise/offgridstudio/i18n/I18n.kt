@@ -73,6 +73,8 @@ internal object Dict {
     private val exact = HashMap<String, Array<String>>()
     private val lower = HashMap<String, Array<String>>()
     private val patterns = ArrayList<Pattern>()
+    /** Single words and short phrases that app names are made of, for names no table has whole. */
+    private val words = HashMap<String, Array<String>>()
     private val cache = Array(Lang.entries.size) { HashMap<String, String>() }
 
     init {
@@ -91,6 +93,11 @@ internal object Dict {
             }
         }
         patterns.sortByDescending { it.literal }
+        WORDS.lineSequence().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.forEach { line ->
+            val p = line.split(" | ")
+            require(p.size == 3) { "Bad word line: $line" }
+            words[p[0].lowercase()] = arrayOf(p[0], p[1], p[2])
+        }
     }
 
     fun translate(s: String, l: Lang, depth: Int = 0): String {
@@ -121,7 +128,36 @@ internal object Dict {
             val args = m.groupValues.drop(1).map { a -> if (a.any { it.isLetter() }) translate(a, l, depth + 1) else a }
             return fill(p.out[l.ordinal], args)
         }
-        return s
+        return byWord(s, l) ?: s
+    }
+
+    private val NAME = Regex("^[A-Za-z0-9&:'./ -]+$")
+
+    /**
+     * A made-up app name, "Gym Members", "Pet Clinic Patients": word by word, longest known phrase first.
+     * Only when every word is known, so a person's or shop's own name ("Sharma Bakery") is never half changed.
+     */
+    private fun byWord(s: String, l: Lang): String? {
+        if (!NAME.matches(s)) return null
+        val toks = s.split(" ").filter { it.isNotEmpty() }
+        if (toks.size > 6 || toks.none { t -> t.any { it.isLetter() } }) return null
+        val out = ArrayList<String>()
+        var i = 0
+        while (i < toks.size) {
+            val t = toks[i]
+            if (t.none { it.isLetter() }) { out += t; i++; continue }
+            var hit: Array<String>? = null
+            var n = minOf(3, toks.size - i)
+            while (n > 0) {
+                val k = toks.subList(i, i + n).joinToString(" ").lowercase()
+                hit = words[k] ?: lower[k]?.takeIf { n > 1 || k.length > 2 }
+                if (hit != null) break
+                n--
+            }
+            if (hit == null) return null
+            out += hit[l.ordinal]; i += n
+        }
+        return out.joinToString(" ")
     }
 
     /** Puts values into a translation: "{}" in order, or "{1}", "{2}" where the language orders them differently. */
@@ -190,6 +226,82 @@ Tell it what you keep track of, in English, Hindi or Kannada | हिंदी, 
 Scan your register | अपना रजिस्टर स्कैन करें | ನಿಮ್ಮ ರಿಜಿಸ್ಟರ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ
 Old entries come in, checked against the total written on the page | पुरानी एंट्री आ जाती हैं, पन्ने पर लिखे कुल से मिलाकर | ಹಳೆಯ ನಮೂದುಗಳು ಬರುತ್ತವೆ, ಪುಟದಲ್ಲಿ ಬರೆದ ಒಟ್ಟಿನೊಂದಿಗೆ ಹೋಲಿಸಿ
 1 entry | 1 एंट्री | 1 ನಮೂದು
+Admission date | दाखिले की तारीख | ಪ್ರವೇಶ ದಿನಾಂಕ
+Balls | गेंदें | ಎಸೆತಗಳು
+Block | ब्लॉक | ಬ್ಲಾಕ್
+Borrower | उधार लेने वाला | ಸಾಲ ಪಡೆದವರು
+Brand | ब्रांड | ಬ್ರಾಂಡ್
+Breakfast | नाश्ता | ಉಪಾಹಾರ
+Bunches | गुच्छे | ಗೊಂಚಲುಗಳು
+Calories | कैलोरी | ಕ್ಯಾಲೊರಿ
+Cans | कैन | ಕ್ಯಾನ್‌ಗಳು
+Category | श्रेणी | ವರ್ಗ
+Check time | जाँच का समय | ಪರಿಶೀಲನೆ ಸಮಯ
+Cow | गाय | ಹಸು
+Current reading | अभी की रीडिंग | ಈಗಿನ ರೀಡಿಂಗ್
+Days | दिन | ದಿನಗಳು
+Dinner | रात का खाना | ರಾತ್ರಿ ಊಟ
+Doctor | डॉक्टर | ವೈದ್ಯರು
+Dog | कुत्ता | ನಾಯಿ
+Donor | दानदाता | ದಾನಿ
+EMI a month | हर महीने की EMI | ತಿಂಗಳ EMI
+Evening litres | शाम के लीटर | ಸಂಜೆಯ ಲೀಟರ್
+Evening reading | शाम की रीडिंग | ಸಂಜೆಯ ರೀಡಿಂಗ್
+Finder | पाने वाला | ಸಿಕ್ಕವರು
+Fours | चौके | ಬೌಂಡರಿಗಳು
+Gender | लिंग | ಲಿಂಗ
+Goal | लक्ष्य | ಗುರಿ
+Harvest date | कटाई की तारीख | ಕೊಯ್ಲಿನ ದಿನಾಂಕ
+House number | मकान नंबर | ಮನೆ ಸಂಖ್ಯೆ
+Imei number | IMEI नंबर | IMEI ಸಂಖ್ಯೆ
+Interest % a year | ब्याज % सालाना | ವಾರ್ಷಿಕ ಬಡ್ಡಿ %
+Interest rate | ब्याज दर | ಬಡ್ಡಿ ದರ
+Joining date | जुड़ने की तारीख | ಸೇರಿದ ದಿನಾಂಕ
+Lunch | दोपहर का खाना | ಮಧ್ಯಾಹ್ನದ ಊಟ
+Months | महीने | ತಿಂಗಳುಗಳು
+Morning litres | सुबह के लीटर | ಬೆಳಗಿನ ಲೀಟರ್
+Morning reading | सुबह की रीडिंग | ಬೆಳಗಿನ ರೀಡಿಂಗ್
+Net | शुद्ध | ನಿವ್ವಳ
+Next due | अगली बारी | ಮುಂದಿನ ಬಾಕಿ ದಿನ
+Next service date | अगली सर्विस की तारीख | ಮುಂದಿನ ಸರ್ವಿಸ್ ದಿನಾಂಕ
+Next vaccine | अगला टीका | ಮುಂದಿನ ಲಸಿಕೆ
+Odometer | ओडोमीटर | ಓಡೋಮೀಟರ್
+Out time | बाहर जाने का समय | ಹೊರಹೋದ ಸಮಯ
+Owner | मालिक | ಮಾಲೀಕರು
+Owner name | मालिक का नाम | ಮಾಲೀಕರ ಹೆಸರು
+Pan number | PAN नंबर | PAN ಸಂಖ್ಯೆ
+People | लोग | ಜನರು
+Percentage | प्रतिशत | ಶೇಕಡಾ
+Plan type | प्लान का प्रकार | ಪ್ಲಾನ್ ಪ್ರಕಾರ
+Player | खिलाड़ी | ಆಟಗಾರ
+Previous reading | पिछली रीडिंग | ಹಿಂದಿನ ರೀಡಿಂಗ್
+Quintal | क्विंटल | ಕ್ವಿಂಟಾಲ್
+Rate | दर | ದರ
+Receipt number | रसीद नंबर | ರಸೀದಿ ಸಂಖ್ಯೆ
+Return date | लौटाने की तारीख | ಹಿಂತಿರುಗಿಸುವ ದಿನಾಂಕ
+Runs | रन | ರನ್‌ಗಳು
+Share per person | हर व्यक्ति का हिस्सा | ಪ್ರತಿ ವ್ಯಕ್ತಿಯ ಪಾಲು
+Sixes | छक्के | ಸಿಕ್ಸರ್‌ಗಳು
+Skills | हुनर | ಕೌಶಲ್ಯಗಳು
+Sowing date | बुवाई की तारीख | ಬಿತ್ತನೆ ದಿನಾಂಕ
+Species | प्रजाति | ಜಾತಿ
+Strike rate | स्ट्राइक रेट | ಸ್ಟ್ರೈಕ್ ರೇಟ್
+Table number | टेबल नंबर | ಟೇಬಲ್ ಸಂಖ್ಯೆ
+Total litres | कुल लीटर | ಒಟ್ಟು ಲೀಟರ್
+Units used | इस्तेमाल यूनिट | ಬಳಸಿದ ಯೂನಿಟ್
+Recently used | हाल में इस्तेमाल | ಇತ್ತೀಚೆಗೆ ಬಳಸಿದ್ದು
+A to Z | अ से ज्ञ | ಅ ಇಂದ ಳ
+Search apps | ऐप खोजें | ಆ್ಯಪ್ ಹುಡುಕಿ
+just now | अभी-अभी | ಈಗಷ್ಟೇ
+{}m ago | {} मिनट पहले | {} ನಿಮಿಷದ ಹಿಂದೆ
+{}h ago | {} घंटे पहले | {} ಗಂಟೆಯ ಹಿಂದೆ
+{}d ago | {} दिन पहले | {} ದಿನದ ಹಿಂದೆ
+Yesterday | कल | ನಿನ್ನೆ
+{} low stock | {} का स्टॉक कम | {} ಸ್ಟಾಕ್ ಕಡಿಮೆ
+{} overdue | {} बाकी, तारीख निकल गई | {} ಬಾಕಿ, ದಿನಾಂಕ ಮೀರಿದೆ
+Latest: {} | नई: {} | ಇತ್ತೀಚಿನದು: {}
+Up to date | सब अपडेट है | ಎಲ್ಲಾ ನವೀಕೃತ
+Tap to open | खोलने के लिए दबाएँ | ತೆರೆಯಲು ಒತ್ತಿ
 {} entries | {} एंट्री | {} ನಮೂದುಗಳು
 {}, from a register page | {}, रजिस्टर के पन्ने से | {}, ರಿಜಿಸ್ಟರ್ ಪುಟದಿಂದ
 {}, made by voice | {}, आवाज़ से बना | {}, ಧ್ವನಿಯಿಂದ ಮಾಡಿದ್ದು
@@ -1106,11 +1218,248 @@ Reminder every month on the {} | हर महीने {} तारीख क�
 29th | 29 | 29ನೇ
 30th | 30 | 30ನೇ
 31st | 31 | 31ನೇ
+What will you build? | आप क्या बनाएँगे? | ನೀವು ಏನು ಮಾಡುತ್ತೀರಿ?
+Tap to speak | बोलने के लिए दबाएँ | ಮಾತನಾಡಲು ಒತ್ತಿ
+Ideas | आइडिया | ಐಡಿಯಾಗಳು
+Scan page | पेज स्कैन | ಪುಟ ಸ್ಕ್ಯಾನ್
 Low stock | स्टॉक कम है | ಸ್ಟಾಕ್ ಕಡಿಮೆ
 Low stock: {} left of {} | स्टॉक कम: {2} में {1} बचे | ಸ್ಟಾಕ್ ಕಡಿಮೆ: {2} ನಲ್ಲಿ {1} ಉಳಿದಿದೆ
 Warns you when Remaining falls to Reorder at | बचा हुआ स्टॉक "फिर मंगाएँ जब" तक आते ही बताएगा | ಉಳಿದ ಸ್ಟಾಕ್ ಮರು ಆರ್ಡರ್ ಮಟ್ಟಕ್ಕೆ ಬಂದಾಗ ತಿಳಿಸುತ್ತದೆ
 Size | साइज़ | ಗಾತ್ರ
 Amount given | दी गई रकम | ಕೊಟ್ಟ ಮೊತ್ತ
 Amount paid | चुकाई रकम | ಪಾವತಿಸಿದ ಮೊತ್ತ
+"""
+
+    /** Words app names are built from: English | हिंदी | ಕನ್ನಡ. Used only when the whole name isn't in a table. */
+    private const val WORDS = """
+Previous | पिछली | ಹಿಂದಿನ
+Current | अभी की | ಈಗಿನ
+Morning | सुबह | ಬೆಳಿಗ್ಗೆ
+Evening | शाम | ಸಂಜೆ
+Litres | लीटर | ಲೀಟರ್
+Next | अगली | ಮುಂದಿನ
+Owner | मालिक | ಮಾಲೀಕರು
+Rate | दर | ದರ
+Used | इस्तेमाल | ಬಳಸಿದ
+Units | यूनिट | ಯೂನಿಟ್
+Joining | जुड़ने की | ಸೇರಿದ
+Return | वापसी | ಹಿಂತಿರುಗಿಸುವ
+Harvest | कटाई | ಕೊಯ್ಲು
+Sowing | बुवाई | ಬಿತ್ತನೆ
+Admission | दाखिला | ಪ್ರವೇಶ
+House | मकान | ಮನೆ
+Receipt | रसीद | ರಸೀದಿ
+Doctor | डॉक्टर | ವೈದ್ಯರು
+Player | खिलाड़ी | ಆಟಗಾರ
+Category | श्रेणी | ವರ್ಗ
+Brand | ब्रांड | ಬ್ರಾಂಡ್
+Lost Found | खोया-पाया | ಕಳೆದು-ಸಿಕ್ಕಿದ್ದು
+Blood Pressure | ब्लड प्रेशर | ರಕ್ತದೊತ್ತಡ
+Fish Market | मछली बाज़ार | ಮೀನು ಮಾರುಕಟ್ಟೆ
+Auto Rickshaw | ऑटो रिक्शा | ಆಟೋ ರಿಕ್ಷಾ
+Bus Pass | बस पास | ಬಸ್ ಪಾಸ್
+Hospital | अस्पताल | ಆಸ್ಪತ್ರೆ
+Patient | मरीज़ | ರೋಗಿ
+Watering | पानी देना | ನೀರುಣಿಸುವಿಕೆ
+Loan | लोन | ಸಾಲ
+College | कॉलेज | ಕಾಲೇಜು
+Fest | फेस्ट | ಫೆಸ್ಟ್
+Registration | पंजीकरण | ನೋಂದಣಿ
+Mess | मेस | ಮೆಸ್
+Rickshaw | रिक्शा | ರಿಕ್ಷಾ
+Earnings | कमाई | ಗಳಿಕೆ
+Fish | मछली | ಮೀನು
+Market | बाज़ार | ಮಾರುಕಟ್ಟೆ
+Petrol | पेट्रोल | ಪೆಟ್ರೋಲ್
+Expense | खर्च | ಖರ್ಚು
+Split | बँटवारा | ಹಂಚಿಕೆ
+Planner | योजना | ಯೋಜನೆ
+Pass | पास | ಪಾಸ್
+Blood | रक्त | ರಕ್ತ
+Pressure | दबाव | ಒತ್ತಡ
+Push Ups | पुश-अप | ಪುಷ್-ಅಪ್
+Sit Ups | सिट-अप | ಸಿಟ್-ಅಪ್
+Credit Book | उधार खाता | ಸಾಲದ ಪುಸ್ತಕ
+Pet Clinic | पालतू क्लिनिक | ಸಾಕುಪ್ರಾಣಿ ಕ್ಲಿನಿಕ್
+Bill Splitter | बिल बँटवारा | ಬಿಲ್ ಹಂಚಿಕೆ
+Meter Readings | मीटर रीडिंग | ಮೀಟರ್ ರೀಡಿಂಗ್‌ಗಳು
+Meter Reading | मीटर रीडिंग | ಮೀಟರ್ ರೀಡಿಂಗ್
+Sweet Shop | मिठाई की दुकान | ಸಿಹಿ ಅಂಗಡಿ
+Flower Shop | फूलों की दुकान | ಹೂವಿನ ಅಂಗಡಿ
+Clothes Shop | कपड़ों की दुकान | ಬಟ್ಟೆ ಅಂಗಡಿ
+Clothing Shop | कपड़ों की दुकान | ಬಟ್ಟೆ ಅಂಗಡಿ
+Kirana Shop | किराना दुकान | ಕಿರಾಣಿ ಅಂಗಡಿ
+Tea Stall | चाय की दुकान | ಚಹಾ ಅಂಗಡಿ
+Vegetable Stall | सब्ज़ी की दुकान | ತರಕಾರಿ ಅಂಗಡಿ
+Fruit Stall | फल की दुकान | ಹಣ್ಣಿನ ಅಂಗಡಿ
+Milk Delivery | दूध डिलीवरी | ಹಾಲು ವಿತರಣೆ
+Shop | दुकान | ಅಂಗಡಿ
+Stall | स्टॉल | ಸ್ಟಾಲ್
+Store | स्टोर | ಸ್ಟೋರ್
+Orders | ऑर्डर | ಆರ್ಡರ್‌ಗಳು
+Order | ऑर्डर | ಆರ್ಡರ್
+Stock | स्टॉक | ಸ್ಟಾಕ್
+Sales | बिक्री | ಮಾರಾಟ
+Sale | बिक्री | ಮಾರಾಟ
+Purchases | खरीद | ಖರೀದಿ
+Expenses | खर्च | ಖರ್ಚು
+Payments | भुगतान | ಪಾವತಿಗಳು
+Credit | उधार | ಸಾಲ
+Book | खाता | ಪುಸ್ತಕ
+Books | किताबें | ಪುಸ್ತಕಗಳು
+Register | रजिस्टर | ರಿಜಿಸ್ಟರ್
+Log | लॉग | ದಾಖಲೆ
+Records | रिकॉर्ड | ದಾಖಲೆಗಳು
+Tracker | ट्रैकर | ಟ್ರ್ಯಾಕರ್
+List | सूची | ಪಟ್ಟಿ
+Checklist | चेकलिस्ट | ಪರಿಶೀಲನಾ ಪಟ್ಟಿ
+Quiz | क्विज़ | ರಸಪ್ರಶ್ನೆ
+Calculator | कैलकुलेटर | ಕ್ಯಾಲ್ಕುಲೇಟರ್
+Converter | कन्वर्टर | ಪರಿವರ್ತಕ
+Counter | काउंटर | ಎಣಿಕೆ
+Timer | टाइमर | ಟೈಮರ್
+Stopwatch | स्टॉपवॉच | ಸ್ಟಾಪ್‌ವಾಚ್
+Daily | रोज़ की | ದೈನಂದಿನ
+Weekly | साप्ताहिक | ವಾರದ
+Monthly | मासिक | ಮಾಸಿಕ
+Opening | खोलने की | ತೆರೆಯುವ
+Closing | बंद करने की | ಮುಚ್ಚುವ
+Customer | ग्राहक | ಗ್ರಾಹಕ
+Customers | ग्राहक | ಗ್ರಾಹಕರು
+Members | सदस्य | ಸದಸ್ಯರು
+Patients | मरीज़ | ರೋಗಿಗಳು
+Students | छात्र | ವಿದ್ಯಾರ್ಥಿಗಳು
+Workers | मज़दूर | ಕಾರ್ಮಿಕರು
+Staff | स्टाफ़ | ಸಿಬ್ಬಂದಿ
+Tenants | किरायेदार | ಬಾಡಿಗೆದಾರರು
+Guests | मेहमान | ಅತಿಥಿಗಳು
+Visitors | आगंतुक | ಸಂದರ್ಶಕರು
+Classes | कक्षाएँ | ತರಗತಿಗಳು
+Class | कक्षा | ತರಗತಿ
+Bookings | बुकिंग | ಬುಕಿಂಗ್‌ಗಳು
+Appointments | अपॉइंटमेंट | ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳು
+Attendance | हाज़िरी | ಹಾಜರಾತಿ
+Fees | फ़ीस | ಶುಲ್ಕ
+Fee | फ़ीस | ಶುಲ್ಕ
+Rent | किराया | ಬಾಡಿಗೆ
+Wages | मज़दूरी | ಕೂಲಿ
+Loans | कर्ज़ | ಸಾಲಗಳು
+Savings | बचत | ಉಳಿತಾಯ
+Budget | बजट | ಬಜೆಟ್
+Profit | मुनाफ़ा | ಲಾಭ
+Interest | ब्याज | ಬಡ್ಡಿ
+Discount | छूट | ರಿಯಾಯಿತಿ
+Bill | बिल | ಬಿಲ್
+GST | जीएसटी | ಜಿಎಸ್‌ಟಿ
+EMI | ईएमआई | ಇಎಂಐ
+Temperature | तापमान | ತಾಪಮಾನ
+Unit | यूनिट | ಘಟಕ
+Gym | जिम | ಜಿಮ್
+Clinic | क्लिनिक | ಕ್ಲಿನಿಕ್
+Pet | पालतू | ಸಾಕುಪ್ರಾಣಿ
+Bakery | बेकरी | ಬೇಕರಿ
+Flower | फूल | ಹೂವು
+Pottery | मिट्टी के बर्तन | ಕುಂಬಾರಿಕೆ
+Vegetable | सब्ज़ी | ತರಕಾರಿ
+Vegetables | सब्ज़ियाँ | ತರಕಾರಿಗಳು
+Fruit | फल | ಹಣ್ಣು
+Sweet | मिठाई | ಸಿಹಿ
+Clothes | कपड़े | ಬಟ್ಟೆ
+Clothing | कपड़े | ಬಟ್ಟೆ
+Kirana | किराना | ಕಿರಾಣಿ
+Grocery | किराना | ದಿನಸಿ
+Milk | दूध | ಹಾಲು
+Dairy | डेयरी | ಡೈರಿ
+Tiffin | टिफ़िन | ಟಿಫಿನ್
+Tailor | दर्ज़ी | ಟೈಲರ್
+Tailoring | सिलाई | ಟೈಲರಿಂಗ್
+Salon | सैलून | ಸಲೂನ್
+Tuition | ट्यूशन | ಟ್ಯೂಷನ್
+Coaching | कोचिंग | ಕೋಚಿಂಗ್
+School | स्कूल | ಶಾಲೆ
+Library | लाइब्रेरी | ಗ್ರಂಥಾಲಯ
+Hostel | हॉस्टल | ಹಾಸ್ಟೆಲ್
+Hotel | होटल | ಹೋಟೆಲ್
+Farm | खेत | ಹೊಲ
+Crop | फ़सल | ಬೆಳೆ
+Crops | फ़सलें | ಬೆಳೆಗಳು
+Cattle | मवेशी | ಜಾನುವಾರು
+Poultry | मुर्गी पालन | ಕೋಳಿ ಸಾಕಣೆ
+Medicine | दवा | ಔಷಧ
+Medicines | दवाइयाँ | ಔಷಧಗಳು
+Pharmacy | दवा की दुकान | ಔಷಧ ಅಂಗಡಿ
+Repairs | मरम्मत | ದುರಸ್ತಿ
+Repair | मरम्मत | ದುರಸ್ತಿ
+Service | सेवा | ಸೇವೆ
+Delivery | डिलीवरी | ವಿತರಣೆ
+Deliveries | डिलीवरी | ವಿತರಣೆಗಳು
+Laundry | लॉन्ड्री | ಲಾಂಡ್ರಿ
+Vehicle | गाड़ी | ವಾಹನ
+Fuel | ईंधन | ಇಂಧನ
+Electricity | बिजली | ವಿದ್ಯುತ್
+Water | पानी | ನೀರು
+Meter | मीटर | ಮೀಟರ್
+Readings | रीडिंग | ರೀಡಿಂಗ್‌ಗಳು
+Reading | रीडिंग | ರೀಡಿಂಗ್
+Steps | कदम | ಹೆಜ್ಜೆಗಳು
+Walk | सैर | ನಡಿಗೆ
+Workout | कसरत | ವ್ಯಾಯಾಮ
+Fitness | फ़िटनेस | ಫಿಟ್ನೆಸ್
+Weight | वज़न | ತೂಕ
+Sleep | नींद | ನಿದ್ರೆ
+Health | सेहत | ಆರೋಗ್ಯ
+Squats | स्क्वाट | ಸ್ಕ್ವಾಟ್
+Science | विज्ञान | ವಿಜ್ಞಾನ
+Maths | गणित | ಗಣಿತ
+Math | गणित | ಗಣಿತ
+History | इतिहास | ಇತಿಹಾಸ
+English | अंग्रेज़ी | ಇಂಗ್ಲಿಷ್
+Exam | परीक्षा | ಪರೀಕ್ಷೆ
+Marks | अंक | ಅಂಕಗಳು
+Homework | होमवर्क | ಮನೆಗೆಲಸ
+Tasks | काम | ಕೆಲಸಗಳು
+Habits | आदतें | ಅಭ್ಯಾಸಗಳು
+Notes | नोट्स | ಟಿಪ್ಪಣಿಗಳು
+Diary | डायरी | ದಿನಚರಿ
+Home | घर | ಮನೆ
+Family | परिवार | ಕುಟುಂಬ
+Party | पार्टी | ಪಾರ್ಟಿ
+Wedding | शादी | ಮದುವೆ
+Gifts | उपहार | ಉಡುಗೊರೆಗಳು
+Event | कार्यक्रम | ಕಾರ್ಯಕ್ರಮ
+Inventory | माल सूची | ದಾಸ್ತಾನು
+Shopping | खरीदारी | ಶಾಪಿಂಗ್
+Cricket | क्रिकेट | ಕ್ರಿಕೆಟ್
+Team | टीम | ತಂಡ
+Score | स्कोर | ಸ್ಕೋರ್
+Scores | स्कोर | ಸ್ಕೋರ್‌ಗಳು
+Society | सोसाइटी | ಸೊಸೈಟಿ
+Maintenance | रखरखाव | ನಿರ್ವಹಣೆ
+Yoga | योग | ಯೋಗ
+Dance | नृत्य | ನೃತ್ಯ
+Music | संगीत | ಸಂಗೀತ
+Cake | केक | ಕೇಕ್
+Cakes | केक | ಕೇಕ್‌ಗಳು
+Tea | चाय | ಚಹಾ
+Juice | जूस | ಜ್ಯೂಸ್
+Plants | पौधे | ಗಿಡಗಳು
+Garden | बगीचा | ತೋಟ
+Car | कार | ಕಾರು
+Bike | बाइक | ಬೈಕ್
+Auto | ऑटो | ಆಟೋ
+Rides | सवारी | ಸವಾರಿಗಳು
+Trips | यात्राएँ | ಪ್ರಯಾಣಗಳು
+Vaccine | टीका | ಲಸಿಕೆ
+Vaccines | टीके | ಲಸಿಕೆಗಳು
+Mobile | मोबाइल | ಮೊಬೈಲ್
+Phone | फ़ोन | ಫೋನ್
+Gold | सोना | ಚಿನ್ನ
+Jewellery | गहने | ಆಭರಣ
+Chit Fund | चिट फ़ंड | ಚೀಟಿ ಫಂಡ್
+Pocket Money | जेब खर्च | ಪಾಕೆಟ್ ಮನಿ
+Blood Pressure | ब्लड प्रेशर | ರಕ್ತದೊತ್ತಡ
+Blood Sugar | ब्लड शुगर | ರಕ್ತದ ಸಕ್ಕರೆ
+& | और | ಮತ್ತು
+And | और | ಮತ್ತು
 """
 }

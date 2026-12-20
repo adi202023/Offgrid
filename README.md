@@ -11,7 +11,7 @@ built entirely on the phone, in English, Hindi or Kannada.
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-2E6B4F)
 ![Internet permission](https://img.shields.io/badge/INTERNET%20permission-none-2E6B4F)
 ![Languages](https://img.shields.io/badge/languages-English%20%C2%B7%20%E0%A4%B9%E0%A4%BF%E0%A4%82%E0%A4%A6%E0%A5%80%20%C2%B7%20%E0%B2%95%E0%B2%A8%E0%B3%8D%E0%B2%A8%E0%B2%A1-2E6B4F)
-![Tests](https://img.shields.io/badge/unit%20tests-165%20passing-2E6B4F)
+![Tests](https://img.shields.io/badge/unit%20tests-188%20passing-2E6B4F)
 
 Team **NovaRise** · iQOO Builders Cup 2026, India Edition · Open Innovation
 
@@ -31,7 +31,7 @@ connection and a cloud account. The people who would gain most from their own ap
 
 | | |
 |---|---|
-| **Say it** | "App for tuition fees with parent phone, remind me 2 days before" becomes an app with Name, Class, Fee, Due, Paid and Parent phone, plus reminders. Spoken or typed, in English, Hindi, Kannada or Hinglish. |
+| **Say it or type it** | "App for tuition fees with parent phone, remind me 2 days before" becomes an app with Name, Class, Fee, Due, Paid and Parent phone, plus reminders. Spoken or typed, in English, Hindi, Kannada or Hinglish. Options you list become a dropdown ("species dog cat bird"), and sums you describe are worked out ("savings which is income minus expenses"). Before anything is built you see the plan, can fix the words and can rename the app. |
 | **Scan your register** | Photograph a page of the notebook. The columns, the old entries and the written total come in, and the app checks that the entries add up to that total. Cells it was unsure about are marked for checking. |
 | **Change it by voice** | "Add a phone number column", "फ़ोन नंबर का कॉलम जोड़ो". Old entries are kept, and **Undo last change** takes it back. |
 | **Update stock from a photo** | Photograph a supplier's bill, a shelf count or a list of what sold. Each line is matched to an item ("Bred" still finds Bread) and nothing changes until you press **Update**. |
@@ -39,7 +39,8 @@ connection and a cloud account. The people who would gain most from their own ap
 | **Get app** | Any app you built can be installed as its own Android app, made on the phone. |
 
 Every built app also gets:
-- worked-out columns (Remaining, Profit, Balance) and totals
+- worked-out columns (Remaining, Profit, Balance, Units used, Share per person) and totals, shown live while an entry is being written
+- an entry form that fits the keyboard: the Next key walks through the fields, counts have − and + buttons
 - due-date and monthly reminders
 - fingerprint lock and NFC tags
 - a sound it can learn and listen for
@@ -53,7 +54,8 @@ Every built app also gets:
 - **No LLM and no API keys.** Building is done by our own planner: rule-based and predictable. It answers at once, even on a
   budget phone, and it explains what it understood and what it left out.
 - **Three languages, end to end.** Every screen, the read-aloud voice, speaking and scanning work in English,
-  Hindi and Kannada. A column called "Phone" shows as "फ़ोन" or "ಫೋನ್".
+  Hindi and Kannada. A column called "Phone" shows as "फ़ोन" or "ಫೋನ್", and numbers use the language's own digits (₹२,२४०, ₹೨,೨೪೦).
+  Tests check that every app name and column name the planner makes has all three languages.
 - **Built apps are checked before you see them.** Every new app runs 10 automatic checks, and the report shows
   the plan, the parts used and the results.
 - **Private by design.** Data stays in the app's private storage. Put online never uploads anything (see below).
@@ -101,6 +103,8 @@ shown as plain text. After new entries, sharing again gives the new page: the li
 5. Back on the home screen, say **"Make an app for my bakery with item name, made, sold, cost price, selling price and profit"**.
    Then **Update stock from a photo** → **Type the list** → `Bread 12`.
 6. Menu → **Put online**. Scan the QR code with another phone.
+7. Tap **Type** and try: `Electricity meter readings with previous reading, current reading, units and bill at 8 rupees per unit`.
+   Units used and Bill are worked out by themselves as you write each entry.
 
 <details>
 <summary><b>More to try</b></summary>
@@ -113,6 +117,10 @@ shown as plain text. After new entries, sharing again gives the new page: the li
 | Menu → **Teach a sound** | Record a sound five times, such as a counter bell. The app then listens for it and speaks your message when it hears it. |
 | **I counted the shelf** / **These were sold** | Remaining becomes exactly the counted number, or Sold goes up. **Undo** puts everything back. |
 | Tap **EN / हि / ಕ** | Every screen, voice and built app switches language. |
+| "Pet clinic with pet name, owner, species dog cat bird, vaccine date and next vaccine reminder" | Species becomes a dropdown, and a reminder is set one day before the next vaccine. |
+| "Laundry shop with customer name, phone, clothes count, service wash iron dry clean, amount, paid and delivery date" | A laundry book with a Service dropdown, a Paid tick box and a reminder before the ready date. |
+| "Split bill with date, item, amount and number of people" | Each bill's share per person is worked out. Just "split bill" opens the bill-splitter calculator instead. |
+| "Track my savings with month, income, expenses and savings which is income minus expenses" | Savings is worked out from what you said. |
 | Menu → **Report** | The plan, the parts and the checks, which you can run again. |
 
 </details>
@@ -121,12 +129,12 @@ shown as plain text. After new entries, sharing again gives the new page: the li
 
 ```bash
 ./gradlew assembleRelease      # APKs in app/build/outputs/apk/release/ (arm64-v8a and armeabi-v7a)
-./gradlew testDebugUnitTest    # 165 engine tests
+./gradlew testDebugUnitTest    # 188 engine tests
 ```
 
 The tests cover the planner (including a corpus of 234 real-world requests in three languages), the register
-reader, stock sync, the web page link, reminders, and checks that every interface string has all three
-languages.
+reader, stock sync, the web page link, reminders, a set of spoken requests that once built the wrong app, and
+checks that every interface string, app name and column name has all three languages.
 
 Put online links open the viewer on this repo's GitHub Pages. A fork that hosts its own copy sets the address in
 `Publish.VIEWER_URL`.
@@ -152,7 +160,7 @@ speech recogniser.
 
 ## Licences
 
-- **Fonts:** Anek Latin, Anek Devanagari, Anek Kannada and Kalam are under the SIL Open Font License 1.1.
+- **Fonts:** Plus Jakarta Sans, Anek Latin, Anek Devanagari, Anek Kannada and Kalam are under the SIL Open Font License 1.1.
 - **Bundled models:** listed with their sources in [`licenses/BUNDLED-MODELS.md`](licenses/BUNDLED-MODELS.md).
   The MMS read-aloud voices are **CC-BY-NC-4.0 (non-commercial)**. A commercial release would replace them or
   use the phone's own voices.

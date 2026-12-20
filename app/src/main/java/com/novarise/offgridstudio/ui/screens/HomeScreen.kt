@@ -1,9 +1,29 @@
 package com.novarise.offgridstudio.ui.screens
 
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
@@ -125,6 +145,9 @@ fun HomeScreen(nav: NavHostController) {
     val ctx = LocalContext.current
     val store = (ctx.applicationContext as OffgridApp).store
     val apps by store.apps.collectAsState()
+    var byName by rememberSaveable { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     val notify = LocalNotify.current
     var showCheck by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<BuiltApp?>(null) }
@@ -140,7 +163,7 @@ fun HomeScreen(nav: NavHostController) {
     Box(Modifier.fillMaxSize().background(Ink.paper)) {
     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
         androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
-        Modifier.fillMaxSize(),
+        Modifier.fillMaxSize().imePadding(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 40.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -149,42 +172,54 @@ fun HomeScreen(nav: NavHostController) {
             { androidx.compose.foundation.lazy.grid.GridItemSpan(it.maxLineSpan) }
         item(span = full, key = "top") {
             Column {
-                Row(Modifier.statusBarsPadding().padding(top = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Ink.brand), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Mic, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                HomeHeader(onCheck = { showCheck = true })
+                Spacer(Modifier.height(26.dp))
+                HomeTitle()
+                Spacer(Modifier.height(18.dp))
+                MicDial { ask(listen = true) }
+                Spacer(Modifier.height(20.dp))
+                var tab by rememberSaveable { mutableStateOf(2) } // 0 none, 1 type, 2 ideas (open by default)
+                ModeBar(
+                    onType = { tab = if (tab == 1) 0 else 1 },
+                    onScan = { Session.pendingScan.value = null; nav.navigate("scan") },
+                    onIdeas = { tab = if (tab == 2) 0 else 2 },
+                    active = tab,
+                )
+                androidx.compose.animation.AnimatedVisibility(tab == 1) {
+                    Column { Spacer(Modifier.height(14.dp)); AskBar(lang, autoFocus = true, onSpeak = { ask(listen = true) }, onSubmit = { ask(it) }, onScan = { Session.pendingScan.value = null; nav.navigate("scan") }) }
+                }
+                androidx.compose.animation.AnimatedVisibility(tab == 2) {
+                    Row(Modifier.padding(top = 14.dp).fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ideasFor(lang).forEach { (emoji, label, request) -> IdeaChip(emoji, label) { ask(request) } }
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text("Offgrid Studio", style = MaterialTheme.typography.titleMedium.copy(fontFamily = Display), color = Ink.ink)
-                    Spacer(Modifier.weight(1f))
-                    LanguageSwitch()
-                    IconButton({ showCheck = true }) { Icon(Icons.Rounded.PhonelinkSetup, com.novarise.offgridstudio.i18n.tr("Phone check"), tint = Ink.soft) }
-                }
-                Spacer(Modifier.height(22.dp))
-                Text("What should we build today?", style = MaterialTheme.typography.displaySmall, color = Ink.ink)
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.WifiOff, null, tint = Ink.faint, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Works offline, on this phone", style = MaterialTheme.typography.bodyMedium, color = Ink.soft)
-                }
-                Spacer(Modifier.height(18.dp))
-                AskBar(lang, onSpeak = { ask(listen = true) }, onSubmit = { ask(it) }, onScan = { Session.pendingScan.value = null; nav.navigate("scan") })
-                Spacer(Modifier.height(18.dp))
-                Text("Start from an idea", style = MaterialTheme.typography.labelLarge, color = Ink.soft)
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ideasFor(lang).forEach { (emoji, label, request) -> IdeaChip(emoji, label) { ask(request) } }
                 }
                 com.novarise.offgridstudio.ui.components.LeftoverCopies(apps)
                 Spacer(Modifier.height(26.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Your apps", style = MaterialTheme.typography.headlineSmall, color = Ink.ink)
+                    Text("Your apps", style = MaterialTheme.typography.titleLarge, color = Ink.ink)
                     Spacer(Modifier.width(8.dp))
                     if (apps.isNotEmpty()) Text(com.novarise.offgridstudio.i18n.digits("${apps.size}"),
-                        style = MaterialTheme.typography.labelLarge.merge(Numbers), color = Ink.brand,
-                        modifier = Modifier.clip(CircleShape).background(Ink.brandSoft).padding(horizontal = 9.dp, vertical = 2.dp))
+                        style = MaterialTheme.typography.labelLarge.merge(Numbers), color = Ink.soft,
+                        modifier = Modifier.clip(CircleShape).background(Ink.line).padding(horizontal = 9.dp, vertical = 2.dp))
                     Spacer(Modifier.weight(1f))
-                    if (apps.isNotEmpty()) Text("Hold to delete", style = MaterialTheme.typography.bodySmall, color = Ink.faint)
+                    if (apps.size > 1) Row(
+                        Modifier.clip(CircleShape).background(Ink.card).border(1.dp, Ink.line, CircleShape)
+                            .clickable { byName = !byName }.padding(horizontal = 11.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.Sort, null, tint = Ink.brand, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(if (byName) "A to Z" else "Recently used", style = MaterialTheme.typography.labelMedium, color = Ink.ink)
+                    }
+                    if (apps.size > 1) Box(
+                        Modifier.padding(start = 6.dp).size(34.dp).clip(CircleShape).background(if (searching) Ink.brandSoft else Ink.card)
+                            .border(1.dp, Ink.line, CircleShape).clickable { searching = !searching; if (!searching) query = "" },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, com.novarise.offgridstudio.i18n.tr(if (searching) "Close" else "Search apps"), tint = Ink.ink, modifier = Modifier.size(18.dp)) }
+                }
+                androidx.compose.animation.AnimatedVisibility(searching) {
+                    androidx.compose.material3.OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(top = 12.dp),
+                        placeholder = { Text("Search your apps") }, singleLine = true, shape = RoundedCornerShape(16.dp))
                 }
             }
         }
@@ -200,7 +235,9 @@ fun HomeScreen(nav: NavHostController) {
                 }
             }
         }
-        itemsIndexed(apps, key = { _, a -> a.plan.id }) { i, app ->
+        val shown = apps.filter { query.isBlank() || it.plan.name.contains(query.trim(), true) }
+            .let { l -> if (byName) l.sortedBy { it.plan.name.lowercase() } else l.sortedByDescending { lastUsed(it) } }
+        itemsIndexed(shown, key = { _, a -> a.plan.id }, span = { _, _ -> full(this) }) { i, app ->
             Box(Modifier.animateItem(fadeInSpec = tween(260), placementSpec = spring(dampingRatio = 0.8f, stiffness = 380f), fadeOutSpec = tween(200))) {
                 Stagger(i, 50) { AppTile(app, onOpen = { nav.navigate("app/${app.plan.id}") }, onLong = { deleting = app }) }
             }
@@ -258,8 +295,9 @@ private fun ideasFor(lang: com.novarise.offgridstudio.i18n.Lang): List<Triple<St
 }
 
 /** The one way in: a real message box. Type right here and send, tap the mic to speak, or the camera to scan a page. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AskBar(lang: com.novarise.offgridstudio.i18n.Lang, onSpeak: () -> Unit, onSubmit: (String) -> Unit, onScan: () -> Unit) {
+private fun AskBar(lang: com.novarise.offgridstudio.i18n.Lang, autoFocus: Boolean = false, onSpeak: () -> Unit, onSubmit: (String) -> Unit, onScan: () -> Unit) {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "ask")
     val glow by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1800), androidx.compose.animation.core.RepeatMode.Reverse), label = "glow")
     var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
@@ -268,8 +306,15 @@ private fun AskBar(lang: com.novarise.offgridstudio.i18n.Lang, onSpeak: () -> Un
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val send = { val q = text.trim(); if (q.isNotEmpty()) { keyboard?.hide(); text = ""; onSubmit(q) } }
     fun startTyping() { focus.requestFocus(); keyboard?.show() }
+    LaunchedEffect(Unit) { if (autoFocus) { kotlinx.coroutines.delay(120); startTyping() } }
+    // keep the box above the keyboard: scroll it into view once the keyboard has opened
+    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val imeUp = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    // and again as the text grows onto more lines, so the box and its Build button never slide under the keyboard
+    // (keyed on the text: a new key restarts the wait, so it scrolls once typing pauses, not at every letter)
+    LaunchedEffect(focused, imeUp, text) { if (focused && imeUp) { kotlinx.coroutines.delay(150); bring.bringIntoView() } }
     Column(
-        Modifier.fillMaxWidth()
+        Modifier.fillMaxWidth().bringIntoViewRequester(bring)
             .shadow(10.dp, RoundedCornerShape(26.dp), ambientColor = Ink.brand.copy(alpha = 0.25f), spotColor = Ink.brand.copy(alpha = 0.25f))
             .clip(RoundedCornerShape(26.dp)).background(Ink.card)
             .border(if (focused) 2.dp else 1.dp, if (focused) Ink.brand else Ink.brand.copy(alpha = 0.12f + 0.18f * glow), RoundedCornerShape(26.dp))
@@ -324,8 +369,8 @@ private fun AskBar(lang: com.novarise.offgridstudio.i18n.Lang, onSpeak: () -> Un
             Spacer(Modifier.weight(1f))
             val typing = text.isNotBlank()
             Box(Modifier.size(58.dp).graphicsLayer { val s = if (typing) 1f else 1f + 0.04f * glow; scaleX = s; scaleY = s }
-                .shadow(8.dp, CircleShape, spotColor = if (typing) Ink.brand else Ink.red).clip(CircleShape)
-                .background(androidx.compose.ui.graphics.Brush.linearGradient(if (typing) listOf(Ink.brand, Ink.brand) else listOf(Color(0xFFD7374A), Ink.red)))
+                .shadow(8.dp, CircleShape, spotColor = Ink.brand).clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(if (typing) listOf(Ink.brand, Ink.brand) else listOf(Color(0xFFD9541F), Ink.brand)))
                 .pressable(onClick = { if (typing) send() else onSpeak() })
                 .semantics { contentDescription = com.novarise.offgridstudio.i18n.tr(if (typing) "Build" else "Say it") },
                 contentAlignment = Alignment.Center) {
@@ -345,7 +390,20 @@ private fun IdeaChip(emoji: String, label: String, onClick: () -> Unit) {
     }
 }
 
-/** One app as a tile: its own colour and symbol, its name, and the one number that matters, with what's due next. */
+private fun lastUsed(app: BuiltApp): Long = maxOf(app.plan.createdAt, app.records.maxOfOrNull { it.updatedAt } ?: 0L)
+
+private fun ago(t: Long): String {
+    val m = ((System.currentTimeMillis() - t) / 60_000).coerceAtLeast(0)
+    return when {
+        m < 1 -> "just now"
+        m < 60 -> "${m}m ago"
+        m < 60 * 24 -> "${m / 60}h ago"
+        m < 60 * 48 -> "Yesterday"
+        else -> "${m / (60 * 24)}d ago"
+    }
+}
+
+/** One app as a card: its symbol, its name, how much is in it and when it was last used, and the one thing that matters now. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AppTile(app: BuiltApp, onOpen: () -> Unit, onLong: () -> Unit) {
@@ -353,53 +411,68 @@ private fun AppTile(app: BuiltApp, onOpen: () -> Unit, onLong: () -> Unit) {
     val hidden = p.lock && p.id !in Session.unlocked
     val open = p.doneColumn?.let { d -> app.records.filter { it[d.key] != "yes" } } ?: app.records
     val total = p.totalKey?.takeIf { !hidden }?.let { Values.total(p, open) }
-    val next = if (hidden || !p.datesAreDue) null else p.dateColumn?.let { dc ->
-        open.mapNotNull { r -> Values.dueLabel(r[dc.key])?.let { r to it } }.filter { it.second.second >= -30 }.minByOrNull { it.second.second }
-    }
+    val dues = if (hidden || !p.datesAreDue) emptyList() else p.dateColumn?.let { dc ->
+        open.mapNotNull { r -> Values.dueLabel(r[dc.key])?.let { r to it } }.filter { it.second.second >= -30 }
+    }.orEmpty()
+    val late = dues.count { it.second.second < 0 }
+    val next = dues.minByOrNull { it.second.second }
     val low = if (hidden) 0 else app.records.count { Values.lowStock(p, it) }
     val look = remember(p.name, p.id, p.kind) { com.novarise.offgridstudio.platform.AppIcon.look(p) }
-    // apps of the same kind still get their own shade, so four shop apps never look alike
     val hue = (look.hue + (kotlin.math.abs(p.id.hashCode()) % 9 - 4) * 22f + 360f) % 360f
-    val accent = Color.hsv(hue, 0.62f, 0.78f)
-    val wash = Color.hsv(hue, 0.10f, 1f)
-    Column(
-        Modifier.fillMaxWidth().height(190.dp).pressTilt(0.6f).clip(RoundedCornerShape(22.dp))
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(wash, Ink.card)))
-            .border(1.dp, accent.copy(alpha = 0.18f), RoundedCornerShape(22.dp))
-            .pressableLong(onOpen, onLong).padding(14.dp),
+    val warm = ((hue / 60f).toInt() % 2 == 0)
+    val accent = if (warm) Ink.brand else Ink.ink
+    val badge = if (warm) Ink.brandSoft else Ink.greenSoft
+    var menu by remember { mutableStateOf(false) }
+    val money = total?.takeIf { app.records.isNotEmpty() }?.let { (Values.rupees(it) + " " + p.column(p.totalKey)?.name.orEmpty().let { n -> if (com.novarise.offgridstudio.i18n.I18n.lang == com.novarise.offgridstudio.i18n.Lang.EN) n.lowercase() else com.novarise.offgridstudio.i18n.tr(n) }).trim() }
+    Row(
+        Modifier.fillMaxWidth().pressTilt(0.4f).clip(RoundedCornerShape(20.dp))
+            .background(Ink.card)
+            .border(1.dp, Ink.line, RoundedCornerShape(20.dp))
+            .pressableLong(onOpen, onLong).padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                androidx.compose.material3.Text(if (p.isTool) "🧮" else look.symbol, fontSize = 22.sp, color = accent, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.weight(1f))
-            if (p.lock) Icon(Icons.Rounded.Fingerprint, com.novarise.offgridstudio.i18n.tr("Locked"), tint = Ink.faint, modifier = Modifier.size(17.dp))
-            if (p.reminder != null) Icon(Icons.Rounded.NotificationsActive, com.novarise.offgridstudio.i18n.tr("Reminders on"), tint = Ink.faint, modifier = Modifier.padding(start = 4.dp).size(17.dp))
-            if (p.nfc) Icon(Icons.Rounded.Nfc, com.novarise.offgridstudio.i18n.tr("NFC"), tint = Ink.faint, modifier = Modifier.padding(start = 4.dp).size(17.dp))
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(badge), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Text(if (p.isTool) "🧮" else look.symbol, fontSize = 22.sp, color = accent, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.height(10.dp))
-        Text(p.name, style = MaterialTheme.typography.titleMedium, color = Ink.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.sharedThing("name-${p.id}"))
-        Text(if (p.isTool) "Calculator" else if (app.records.size == 1) "1 entry" else "${app.records.size} entries",
-            style = MaterialTheme.typography.bodySmall, color = Ink.soft)
-        Spacer(Modifier.weight(1f))
-        when {
-            low > 0 -> Tag(com.novarise.offgridstudio.i18n.tr("Low stock"), color = Ink.red, bg = Ink.redSoft)
-            next != null -> {
-                val (r, d) = next
-                val late = d.second < 0
-                val who = p.titleColumn?.let { r[it.key] }.orEmpty()
-                Tag(if (who.isBlank()) d.first else "$who, ${d.first.replaceFirstChar { it.lowercase() }}",
-                    color = if (late) Ink.red else if (d.second <= 1) Ink.amber else Ink.soft,
-                    bg = if (late) Ink.redSoft else if (d.second <= 1) Ink.amberSoft else Ink.paper)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(p.name, style = MaterialTheme.typography.titleMedium, color = Ink.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).sharedThing("name-${p.id}"))
+                if (p.lock) Icon(Icons.Rounded.Fingerprint, com.novarise.offgridstudio.i18n.tr("Locked"), tint = Ink.faint, modifier = Modifier.padding(start = 6.dp).size(15.dp))
+                if (p.reminder != null) Icon(Icons.Rounded.NotificationsActive, com.novarise.offgridstudio.i18n.tr("Reminders on"), tint = Ink.faint, modifier = Modifier.padding(start = 4.dp).size(15.dp))
+                if (p.nfc) Icon(Icons.Rounded.Nfc, com.novarise.offgridstudio.i18n.tr("NFC"), tint = Ink.faint, modifier = Modifier.padding(start = 4.dp).size(15.dp))
             }
-            total != null && app.records.isNotEmpty() -> Column {
-                AnimatedRupees(total, MaterialTheme.typography.titleLarge, if (total < 0) Ink.red else Ink.ink)
-                Text(p.column(p.totalKey)?.name.orEmpty(), style = MaterialTheme.typography.labelMedium, color = Ink.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val count = if (p.isTool) "Calculator" else if (app.records.size == 1) "1 entry" else "${app.records.size} entries"
+            Text(com.novarise.offgridstudio.i18n.tr(count) + " · " + com.novarise.offgridstudio.i18n.tr(ago(lastUsed(app))), style = MaterialTheme.typography.bodySmall, color = Ink.soft, maxLines = 1)
+            Spacer(Modifier.height(4.dp))
+            val (icon, line, tint) = when {
+                low > 0 -> Triple(Icons.Rounded.Error, listOfNotNull("$low low stock", money).joinToString(" · "), Ink.red)
+                late > 0 -> Triple(Icons.Rounded.Warning, listOfNotNull("$late overdue", money).joinToString(" · "), Ink.ink)
+                next != null -> {
+                    val (r, d) = next
+                    val who = p.titleColumn?.let { r[it.key] }.orEmpty()
+                    Triple(Icons.Rounded.Event, if (who.isBlank()) d.first else "$who, ${d.first.replaceFirstChar { it.lowercase() }}",
+                        if (d.second <= 1) Ink.amber else Ink.ink)
+                }
+                money != null -> Triple(null, money, Ink.ink)
+                !hidden && app.records.isNotEmpty() -> Triple(null, app.records.maxByOrNull { it.updatedAt }
+                    ?.let { r -> p.titleColumn?.let { r[it.key] } }?.takeIf { it.isNotBlank() }?.let { "Latest: $it" } ?: "Up to date", Ink.ink)
+                hidden -> Triple(Icons.Rounded.Fingerprint, "Locked", Ink.soft)
+                else -> Triple(null, if (p.isTool) "Tap to open" else "Add the first entry", Ink.brand)
             }
-            else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (p.isTool) "Open" else "Add the first entry", style = MaterialTheme.typography.labelLarge, color = accent)
-                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = accent, modifier = Modifier.padding(start = 4.dp).size(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) Icon(icon, null, tint = tint, modifier = Modifier.size(15.dp))
+                else Box(Modifier.size(5.dp).clip(CircleShape).background(tint))
+                Spacer(Modifier.width(6.dp))
+                Text(line, style = MaterialTheme.typography.bodySmall.merge(Numbers), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Box {
+            androidx.compose.material3.IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, com.novarise.offgridstudio.i18n.tr("More"), tint = Ink.soft) }
+            androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                androidx.compose.material3.DropdownMenuItem({ Text("Open") }, { menu = false; onOpen() })
+                androidx.compose.material3.DropdownMenuItem({ Text("Delete", color = Ink.red) }, { menu = false; onLong() })
             }
         }
     }
@@ -516,5 +589,147 @@ private fun CheckRow(icon: ImageVector, title: String, detail: String, ok: Boole
         LaunchedEffect(Unit) { kotlinx.coroutines.delay(220); pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f)) }
         Icon(if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline, null, tint = if (ok) Ink.green else Ink.amber,
             modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = pop.value.coerceIn(0f, 1f) })
+    }
+}
+
+
+// ---- the top of Home, after the opening: header, question, the mic dial and the three ways in ----
+
+private val Flame = Color(0xFFFF6A1F)
+private val Ember = Color(0xFFE5500C)
+
+@Composable
+private fun HomeHeader(onCheck: () -> Unit) {
+    val ctx = LocalContext.current
+    val now = com.novarise.offgridstudio.i18n.I18n.lang
+    var langOpen by remember { mutableStateOf(false) }
+    var moreOpen by remember { mutableStateOf(false) }
+    Row(Modifier.statusBarsPadding().padding(top = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.novarise.offgridstudio.R.drawable.og_logo), null, Modifier.size(30.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(androidx.compose.ui.text.buildAnnotatedString {
+            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.ExtraBold)); append("Offgrid"); pop(); append(" Studio")
+        }, style = MaterialTheme.typography.titleLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontWeight = FontWeight.Normal, letterSpacing = (-0.5).sp), color = Ink.ink)
+        Spacer(Modifier.weight(1f))
+        Box {
+            Row(Modifier.shadow(4.dp, RoundedCornerShape(50), ambientColor = Color(0x22000000), spotColor = Color(0x22000000))
+                .clip(RoundedCornerShape(50)).background(Ink.card).clickable { langOpen = true }
+                .semantics { contentDescription = now.native }
+                .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Language, null, tint = Ink.ink, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                androidx.compose.material3.Text(code(now), style = MaterialTheme.typography.labelLarge, color = Ink.ink)
+                Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Ink.ink, modifier = Modifier.size(18.dp))
+            }
+            androidx.compose.material3.DropdownMenu(langOpen, { langOpen = false }) {
+                com.novarise.offgridstudio.i18n.Lang.entries.forEach { l ->
+                    androidx.compose.material3.DropdownMenuItem(text = { androidx.compose.material3.Text(l.native) },
+                        onClick = { langOpen = false; com.novarise.offgridstudio.i18n.I18n.set(ctx, l) })
+                }
+            }
+        }
+        Box {
+            IconButton({ moreOpen = true }) { Icon(Icons.Rounded.MoreHoriz, com.novarise.offgridstudio.i18n.tr("More"), tint = Ink.ink) }
+            androidx.compose.material3.DropdownMenu(moreOpen, { moreOpen = false }) {
+                androidx.compose.material3.DropdownMenuItem(text = { Text("Phone check") },
+                    leadingIcon = { Icon(Icons.Rounded.PhonelinkSetup, null) }, onClick = { moreOpen = false; onCheck() })
+            }
+        }
+    }
+}
+
+private fun code(l: com.novarise.offgridstudio.i18n.Lang) = when (l) { com.novarise.offgridstudio.i18n.Lang.EN -> "EN"; com.novarise.offgridstudio.i18n.Lang.HI -> "हि"; else -> "ಕ" }
+
+@Composable
+private fun HomeTitle() {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("What will you build?", style = MaterialTheme.typography.displaySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontWeight = FontWeight.Black, fontSize = 32.sp, letterSpacing = (-1).sp),
+            color = Ink.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.drawBehind {
+                // a hand-drawn orange stroke under the end of the question
+                val y = size.height - 2.dp.toPx()
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(size.width * 0.62f, y + 1.dp.toPx())
+                    quadraticTo(size.width * 0.8f, y - 3.dp.toPx(), size.width * 0.93f, y - 2.dp.toPx())
+                }
+                drawPath(path, Flame, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            })
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.VerifiedUser, null, tint = Color(0xFF3F7D62), modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Works offline, on this phone", style = MaterialTheme.typography.bodyLarge, color = Ink.soft)
+        }
+    }
+}
+
+/** The big orange button in a steel dial, with a sound wave on each side. Tap to speak. */
+@Composable
+private fun MicDial(onSpeak: () -> Unit) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "dial")
+    val phase by t.animateFloat(0f, 6.2832f, androidx.compose.animation.core.infiniteRepeatable(tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "wave")
+    val still = com.novarise.offgridstudio.ui.components.reducedMotion()
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val cy = size.height / 2
+                val gap = 4.dp.toPx(); val w = 3.5.dp.toPx()
+                val inner = 90.dp.toPx()
+                val n = ((size.width / 2 - inner) / (w + gap)).toInt()
+                for (side in listOf(-1, 1)) for (i in 0 until n) {
+                    val x = size.width / 2 + side * (inner + i * (w + gap))
+                    val far = i.toFloat() / n
+                    val env = (0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin(far * 7.5f + 0.6f))) * (1f - far).let { it * it }
+                    val wob = if (still) 0.7f else 0.55f + 0.45f * kotlin.math.sin(phase + i * 0.7f).let { kotlin.math.abs(it) }
+                    val h = (5.dp.toPx() + 70.dp.toPx() * env * wob)
+                    val c = when { far > 0.82f -> Color(0xFF4A4038); far > 0.62f -> Color(0xFFF7B98F); else -> Flame }
+                    drawLine(c, androidx.compose.ui.geometry.Offset(x, cy - h / 2), androidx.compose.ui.geometry.Offset(x, cy + h / 2), w, androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
+            // steel ring with ticks
+            Box(Modifier.size(170.dp).shadow(14.dp, CircleShape, spotColor = Color(0x55000000)).clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFDFDFC), Color(0xFFC9C6C1), Color(0xFFF3F2EF))))
+                .drawBehind {
+                    val r = size.minDimension / 2
+                    for (k in 0 until 72) {
+                        val a = k * 6.2832f / 72
+                        val o = r - 3.dp.toPx(); val l = if (k % 6 == 0) 9.dp.toPx() else 5.dp.toPx()
+                        drawLine(Color(0x66403A33), center + androidx.compose.ui.geometry.Offset(kotlin.math.cos(a) * o, kotlin.math.sin(a) * o),
+                            center + androidx.compose.ui.geometry.Offset(kotlin.math.cos(a) * (o - l), kotlin.math.sin(a) * (o - l)), 1.dp.toPx())
+                    }
+                }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(132.dp).shadow(8.dp, CircleShape, spotColor = Ember).clip(CircleShape)
+                    .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFFFF9A4D), Flame, Ember), center = androidx.compose.ui.geometry.Offset(150f, 110f), radius = 380f))
+                    .pressable(onClick = onSpeak)
+                    .semantics { contentDescription = com.novarise.offgridstudio.i18n.tr("Tap to speak") },
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Mic, null, tint = Color.White, modifier = Modifier.size(54.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("Tap to speak", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = Ink.ink)
+    }
+}
+
+@Composable
+private fun ModeBar(onType: () -> Unit, onScan: () -> Unit, onIdeas: () -> Unit, active: Int) {
+    Row(Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x22000000), spotColor = Color(0x22000000))
+        .clip(RoundedCornerShape(24.dp)).background(Ink.card).height(IntrinsicSize.Min).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        @Composable fun Slot(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean, click: () -> Unit) {
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable(onClick = click).padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, tint = if (on) Flame else Ink.ink, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(label, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), color = if (on) Flame else Ink.ink, maxLines = 1)
+            }
+        }
+        @Composable fun Rule() = Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Ink.line))
+        Slot(Icons.Rounded.Edit, "Type", active == 1, onType)
+        Rule()
+        Slot(Icons.Rounded.DocumentScanner, "Scan page", false, onScan)
+        Rule()
+        Slot(Icons.Rounded.Lightbulb, "Ideas", active == 2, onIdeas)
     }
 }

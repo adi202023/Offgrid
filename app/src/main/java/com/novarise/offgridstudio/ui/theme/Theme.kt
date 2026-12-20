@@ -21,27 +21,29 @@ import com.novarise.offgridstudio.i18n.Lang
  * the red cloth of a bahi-khata and its margin line, and the violet of a rubber stamp.
  */
 object Ink {
-    val paper = Color(0xFFF3F4EF)      // register paper
-    val card = Color(0xFFFDFDFB)       // a fresh sheet laid on it
-    val ink = Color(0xFF1E2747)        // blue-black writing ink: all body text
-    val soft = Color(0xFF545C78)
-    val faint = Color(0xFF878DA3)
-    val line = Color(0xFFD3DBE8)       // the printed ruling
-    val lineSoft = Color(0xFFE7EBF2)
-    val brand = Color(0xFF2B3FB8)      // ballpoint blue: things you can do
-    val brandDeep = Color(0xFF1C2B85)
-    val brandSoft = Color(0xFFE5E8F8)
-    val green = Color(0xFF5B3E8F)      // stamp violet: checked, done, matched
-    val greenBright = Color(0xFF8E73C9)
-    val greenSoft = Color(0xFFEEE9F6)
+    // the stitch palette: warm linen paper, white cards with hairlines, charcoal-slate ink,
+    // vermilion for actions, lagoon mist for calm states, alert red only for errors and low stock
+    val paper = Color(0xFFFAF7F2)      // warm linen
+    val card = Color(0xFFFFFFFF)       // crisp white card
+    val ink = Color(0xFF303841)        // charcoal slate: all body text
+    val soft = Color(0xFF576069)
+    val faint = Color(0xFF828A92)
+    val line = Color(0xFFE2DDD5)       // hairline border
+    val lineSoft = Color(0xFFF1ECE4)
+    val brand = Color(0xFFB8330A)      // vermilion: things you can do
+    val brandDeep = Color(0xFF7F2206)
+    val brandSoft = Color(0xFFFFE8E0)
+    val green = Color(0xFF2F6E71)      // lagoon: checked, done, matched
+    val greenBright = Color(0xFF76ABAE)
+    val greenSoft = Color(0xFFE0ECEC)
     val amber = Color(0xFF975700)
     val amberSoft = Color(0xFFFAEFD9)
-    val red = Color(0xFFB3202E)        // khata red: the mic, the margin, and anything that can't be undone
-    val redSoft = Color(0xFFF8E3E3)
-    val night = Color(0xFF1E2747)      // dark surfaces are ink, not black
+    val red = Color(0xFFC53030)        // alert red: errors, low stock, anything that can't be undone
+    val redSoft = Color(0xFFFEE2E2)
+    val night = Color(0xFF303841)      // dark surfaces are slate, not black
     val register = Color(0xFFF7F2E1)   // an old page, for drawings of the book
-    val margin = Color(0xFFCB3A47)     // the double margin rule
-    val rule = Color(0xFFCAD6EA)       // the faint line you write on
+    val margin = Color(0xFFC53030)     // the double margin rule
+    val rule = Color(0xFFE8E1D6)       // the faint line you write on
 }
 
 @OptIn(ExperimentalTextApi::class)
@@ -57,8 +59,11 @@ private fun fileFor(lang: Lang) = when (lang) {
     Lang.KN -> R.font.anek_kannada
 }
 
-private val displays = Lang.entries.associateWith { l -> val f = fileFor(l); FontFamily(anek(f, 700, 78f), anek(f, 600, 80f)) }
-private val sanses = Lang.entries.associateWith { l -> val f = fileFor(l); FontFamily(anek(f, 400, 100f), anek(f, 500, 100f), anek(f, 600, 98f), anek(f, 700, 96f)) }
+@OptIn(ExperimentalTextApi::class)
+private fun jakarta(weight: Int) = Font(R.font.plus_jakarta, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+private val jakartaFamily = FontFamily(jakarta(400), jakarta(500), jakarta(600), jakarta(700), jakarta(800))
+private val displays = Lang.entries.associateWith { l -> if (l == Lang.EN) jakartaFamily else { val f = fileFor(l); FontFamily(anek(f, 700, 78f), anek(f, 600, 80f)) } }
+private val sanses = Lang.entries.associateWith { l -> if (l == Lang.EN) jakartaFamily else { val f = fileFor(l); FontFamily(anek(f, 400, 100f), anek(f, 500, 100f), anek(f, 600, 98f), anek(f, 700, 96f)) } }
 
 /** Anek: the app's own voice. Narrow and heavy for headings, like the painted boards over Indian shops. */
 val Display: FontFamily get() = displays.getValue(I18n.lang)
@@ -77,8 +82,8 @@ private fun typeFor(lang: Lang): Typography {
     val t = Typography(
     displayLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 46.sp, lineHeight = 46.sp, letterSpacing = (-0.6).sp),
     displayMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 41.sp, letterSpacing = (-0.5).sp),
-    displaySmall = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 36.sp, letterSpacing = (-0.3).sp),
-    headlineSmall = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 29.sp, letterSpacing = (-0.1).sp),
+    displaySmall = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.5).sp),
+    headlineSmall = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 23.sp, lineHeight = 29.sp, letterSpacing = (-0.3).sp),
     titleLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 25.sp),
     titleMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
     titleSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp),
@@ -128,6 +133,8 @@ fun OffgridTheme(content: @Composable () -> Unit) {
             surfaceContainer = Ink.card,
             surfaceContainerHigh = Ink.card,
             surfaceContainerHighest = Ink.lineSoft,
+            secondaryContainer = Ink.greenSoft,
+            onSecondaryContainer = Ink.ink,
         ),
         typography = AppType,
         content = content,

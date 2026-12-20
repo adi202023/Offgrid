@@ -56,12 +56,20 @@ object Planner {
 
     /** With [commas], a comma, colon or bracket stays as a word of its own: it is where one choice or column ends. */
     fun normalise(text: String, commas: Boolean): String {
-        var s = fold(text.lowercase(Locale.ROOT))
+        // an example copied with its note ("… → Units and Bill are worked out automatically"): the note is not the request
+        var s = fold(text.split(Regex("\\s*(?:→|⇒|->|=>)")).first().lowercase(Locale.ROOT))
+        // "is worked out automatically" says how, it is not a column
+        s = s.replace(Regex("\\b(?:is|are|will be|gets?|should be|to be)\\s+(?:worked out|calculated|computed|auto ?calculated|automatic)(?:\\s+(?:automatically|by itself|itself|for me))?\\b"), " ")
+        // "7.5 rupees": a decimal point between digits is part of the number
+        s = s.replace(Regex("(\\d)\\.(\\d)"), "$1\u2024$2")
         if (commas) s = s.replace(Regex("[,;:()/]"), " , ")
         s = s.replace(Regex("[\"\u201C\u201D'\u2018\u2019?!.,;:()]").let { if (commas) Regex("[\"\u201C\u201D'\u2018\u2019?!.;:()]") else it }, " ")
         s = s.replace(Regex("\\s+"), " ").trim()
         // words the phone's recogniser mishears in these requests
         misheard.forEach { (rx, to) -> s = rx.replace(s, to) }
+        s = s.replace('\u2024', '.')
+        // "tickbox", "tick-box", "check box", "tik box": all one tick box
+        s = s.replace(Regex("\\b(?:tick|tik|tic|check)[ -]?box(?:es)?\\b"), "tick box")
         return s
     }
 
@@ -69,6 +77,8 @@ object Planner {
         Regex("\\bprophets\\b") to "profits", Regex("\\bprophet\\b") to "profit", Regex("\\bprofit able\\b") to "profitable",
         Regex("\\bper ?cent(age)?\\b") to "percent", Regex("\\bpercentage\\b") to "percent", Regex("\\bper sent\\b") to "percent",
         Regex("\\bt[ -]?shirts?\\b") to "t-shirts",
+        // "meals per day, price per meal" heard over a noisy line
+        Regex("\\b(?:mules|meels|mills) per\\b") to "meals per", Regex("\\b(?:reeding|redding|reding)s?\\b") to "reading", Regex("\\b(?:tiff in|tiff and|tiffany|tiffen|tifin)\\b") to "tiffin", Regex("\\bunit s\\b") to "units", Regex("\\b(?:meet her|meeter|metre) reading") to "meter reading", Regex("\\b(?:old|opening|last|last month|starting|start|initial|earlier|before) (?:meter )?reading") to "previous reading", Regex("\\b(?:new|closing|present|this month|end|ending|final|latest|today) (?:meter )?reading") to "current reading", Regex("\\bunits (?:consumed|used up|spent)\\b") to "units used", Regex("\\b(?:christ|prize|prise|rice|pries) per (meal|unit|day|kg|piece|item|plate|can)\\b") to "price per $1",
         // "item name" is often heard as "its name"; "change its name" is still the app's name
         Regex("(?<!change |rename |set |edit |update |what is |whats )\\b(?:it s|its|it is) name\\b") to "item name",
         // GST said letter by letter, as a recogniser writes it: "g s t", "g s d", "जी एस टी", "ಜಿ ಎಸ್ ಟಿ"
@@ -200,7 +210,8 @@ object Planner {
         FieldWord(listOf("remaining", "बचा", "बचे", "ಉಳಿದ"), "Remaining", FieldType.NUMBER),
         FieldWord(listOf("quantity", "qty", "litres", "liters", "litre", "kg", "count", "मात्रा", "लीटर", "किलो"), "Quantity", FieldType.NUMBER),
         FieldWord(listOf("status", "स्थिति", "स्टेटस", "ಸ್ಥಿತಿ"), "Status", FieldType.TEXT),
-        FieldWord(listOf("paid", "done", "जमा", "भुगतान"), "Paid", FieldType.CHECK),
+        FieldWord(listOf("done"), "Done", FieldType.CHECK),
+        FieldWord(listOf("paid", "जमा", "भुगतान"), "Paid", FieldType.CHECK),
         FieldWord(listOf("delivered", "डिलीवर"), "Delivered", FieldType.CHECK),
         FieldWord(listOf("sets", "ಸೆಟ್"), "Sets", FieldType.NUMBER),
         FieldWord(listOf("reps", "repetitions"), "Reps", FieldType.NUMBER),
@@ -445,7 +456,7 @@ object Planner {
             "Birthdays", listOf("Name" to T, "Phone" to P, "Birthday" to D, "Notes" to T), true),
         Template(listOf("movie", "movies", "film", "films", "watchlist", "watch list", "series", "web series", "shows", "फिल्म", "फ़िल्म", "फिल्में", "मूवी"),
             "Watchlist", listOf("Title" to T, "Watched" to C, "Rating" to N, "Notes" to T), false),
-        Template(listOf("reading list", "books i read", "books i have read", "books read", "novels", "reading", "पढ़ी हुई किताबें", "उपन्यास"),
+        Template(listOf("reading list", "books i read", "books i have read", "books read", "novels", "पढ़ी हुई किताबें", "उपन्यास"),
             "Reading List", listOf("Book" to T, "Author" to T, "Finished" to C, "Rating" to N), false),
         Template(listOf("plant", "plants", "garden", "gardening", "watering", "पौध", "बगीचा", "पानी देने"),
             "Plant Care", listOf("Plant" to T, "Watered on" to D, "Notes" to T), true),
@@ -536,6 +547,9 @@ object Planner {
     fun wantsSite(request: String): Boolean = has(normalise(request), *SITE)
 
     private val baseTemplates = everydayTemplates + pageTemplates + listOf(
+        // an electricity or water meter: two readings, the units between them, and the bill they make
+        Template(listOf("electric meter", "electricity meter", "meter reading", "meter readings", "water meter", "मीटर", "ಮೀಟರ್"),
+            "Meter Readings", listOf("Month" to T, "Previous reading" to N, "Current reading" to N, "Units used" to N, "Bill" to M), false),
         Template(listOf("tailor", "tailors", "tailoring", "stitching", "stitch", "boutique", "blouse", "darzi", "silai", "alteration", "alterations", "दर्जी", "सिलाई", "टेलर", "बुटीक"),
             "Tailor Orders", listOf("Name" to T, "Item" to T, "Balance" to M, "Due" to D), true),
         Template(listOf("milk", "dairy", "doodh", "milkman", "दूध", "डेयरी"),
@@ -596,6 +610,9 @@ object Planner {
             "Library", listOf("Book" to T, "Name" to T, "Phone" to P, "Return by" to D, "Returned" to C), true),
         Template(listOf("donation", "donations", "chanda", "temple", "mandir", "charity", "trust", "दान", "चंदा", "मंदिर"),
             "Donations", listOf("Name" to T, "Amount" to M, "Date" to D, "Notes" to T), false),
+        // one's own savings: what came in, what went, what was saved (a group's savings is the chit fund below)
+        Template(listOf("my savings", "savings tracker", "saving tracker", "monthly savings", "personal savings", "track savings", "track my savings", "मेरी बचत"),
+            "Savings", listOf("Month" to T, "Income" to M, "Expenses" to M, "Savings" to M), false),
         Template(listOf("chit", "chit fund", "committee", "kitty", "kitty party", "bc", "savings", "saving", "self help group", "shg", "चिट", "कमेटी", "किटी", "बचत"),
             "Savings Group", listOf("Name" to T, "Amount" to M, "Date" to D, "Paid" to C), true),
         Template(listOf("task", "tasks", "todo", "to do", "to-do", "chores", "work list"),
@@ -658,7 +675,7 @@ object Planner {
     private val errandHindi = listOf("चलाओ", "बजाओ", "बुक करो", "कॉल करो", "फ़ोन करो", "फोन करो", "भेजो", "खोलो", "गाना सुनाओ")
     private val keepWords = listOf("app", "apps", "track", "tracker", "tracking", "keep", "record", "records", "register", "list", "log",
         "note", "notes", "manage", "keeping", "bookkeeping", "ledger", "remind", "reminder", "reminders", "account", "accounts", "hisab", "hisaab", "khata",
-        "entries", "entry", "column", "columns", "ऐप", "हिसाब", "खाता", "रिकॉर्ड", "लिस्ट", "ಆ್ಯಪ್", "ಲೆಕ್ಕ", "ದಾಖಲೆ", "ಪಟ್ಟಿ")
+        "entries", "entry", "column", "columns", "orders", "bookings", "customers", "sales", "stock", "inventory", "ऐप", "हिसाब", "खाता", "रिकॉर्ड", "लिस्ट", "ಆ್ಯಪ್", "ಲೆಕ್ಕ", "ದಾಖಲೆ", "ಪಟ್ಟಿ")
 
     /** A request to do something now (play, book, call) with no word about keeping track of anything. */
     internal fun isAnErrand(s: String): Boolean {
@@ -771,7 +788,7 @@ object Planner {
             .maxBy { t -> t.keys.filter { has(s, it) }.maxOf { s.lastIndexOf(fold(it)) } }
     }
 
-    private val strongKinds = setOf("Attendance", "Marks", "Medicine Doses")
+    private val strongKinds = setOf("Meter Readings", "Attendance", "Marks", "Medicine Doses")
 
     private fun templateIn(s: String): Template? {
         // "pick up" alone means a school run; next to a trade ("pick up the shirt" at a tailor) it is only a verb
@@ -900,6 +917,9 @@ object Planner {
         val explicit = explicitFields(withoutCalculator(normalise(request, commas = true)))
             .ifEmpty { spokenFields(s).map { Field(it.first, it.second) } }
             .ifEmpty { sentenceFields(withoutCalculator(normalise(request, commas = true))) }
+            .map { countedOrRate(it) }
+            .let { tidyAsked(it, normalise(request, commas = true)) }
+            .let { fs -> typedBySaying(fs, normalise(request)) }
         val choices = explicit.filter { it.options.isNotEmpty() }.associate { it.first to it.options }.toMutableMap()
         val subject = subjectOf(s)
         val leftOut = unsupportedIn(s)
@@ -934,6 +954,8 @@ object Planner {
         // whose it is matters for a father's or guardian's name; "customer name" is still the Name
         fun core(n: String) = words(n).filter { it !in owners || it in setOf("father", "mother", "guardian", "parent") }
             .map { w -> if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w.dropLast(1) else w }
+            // "purchase price" and "buying price" are the Cost price; "sale price" is the Selling price
+            .map { w -> when (w) { "purchase", "buying", "bought" -> "cost"; "sale", "sales", "sell" -> "selling"; "people", "person", "persons", "pax" -> "guest"; "tiffin" -> "meal"; else -> w } }
         val renamed = mutableSetOf<String>()
         fun covers(c: Pair<String, FieldType>, f: Pair<String, FieldType>) =
             c.first.equals(f.first, true) || (core(f.first).isNotEmpty() && core(c.first).containsAll(core(f.first))) ||
@@ -952,7 +974,8 @@ object Planner {
             val f = fld.first to fld.second
             // the box the kind of app has, under the person's own word: "borrower" for Name, "veg" for Item, "Rate" for Price,
             // "Salary" for Wage, "EMI amount" for Amount, "Return date" for Return by
-            val hit = cols.firstOrNull { covers(it, f) }
+            // "guest name" is the Name, never the Guests count
+            val hit = cols.firstOrNull { covers(it, f) && !(fld.naming && it.second != FieldType.TEXT) }
             if (hit != null && fld.options.isNotEmpty()) choices[hit.first] = fld.options
             if (hit == null) {
                 val slot = listOf(
@@ -991,17 +1014,47 @@ object Planner {
         }
         // A list of four or more columns is what the person wants, in the order said: the kind of app only adds
         // its name box and its date when the list has none.
+        var misfit = false
         if (template != null && explicit.size >= 4) {
             val said = explicit.map { it.first to it.second }
             fun at(c: Pair<String, FieldType>) = said.indexOfFirst { f -> covers(c, f) }
             val first = cols.firstOrNull()
             // only the catch-all boxes go; what the trade needs (a repair shop's Device) stays
-            val weak = setOf("Amount", "Paid", "Item", "Notes", "Present", "Status")
-            cols.removeAll { c -> at(c) < 0 && (c.first in weak || (c == first && c.first == "Name" && said.any { it.second == FieldType.TEXT })) }
+            val weak = setOf("Amount", "Paid", "Item", "Notes", "Present", "Status", "Problem", "Next visit", "Marks", "Topic", "Task", "Done", "Score", "Result", "Phone", "Fee", "Address")
+            // a kind that fits half or less of what was listed is the wrong kind ("laundry" is not Stock & Profit, "car loan EMI" is
+            // not a Vehicle Log): only the list is kept, with a name box and a date when the list has none
+            misfit = template.cols.indices.count { i -> i < cols.size && at(cols[i]) >= 0 } * 2 <= template.cols.size
+            val keepName = said.none { it.second == FieldType.TEXT }
+            var dateKept = said.any { it.second == FieldType.DATE }
+            if (explicit.size >= 4 || misfit) cols.removeAll { c -> when {
+                at(c) >= 0 -> false
+                c.first in weak || (c == first && c.first == "Name" && said.any { it.second == FieldType.TEXT }) -> true
+                !misfit -> false
+                c == first && c.second == FieldType.TEXT && keepName -> false
+                c.second == FieldType.DATE && !dateKept -> { dateKept = true; false }
+                else -> true
+            } }
+            if (misfit) {
+                // the wrong kind lends nothing more: not its reminder, not its "Due" for a plain "date" (a split bill has no due day)
+                reminderByDefault = false
+                val dueSaid = has(s, "due", "deadline", "delivery", "deliver", "ready", "return", "expiry", "expires", "last date", "pay by", "next", "देय", "डिलीवरी", "अंतिम तारीख", "आखिरी तारीख", "वापसी", "ಬಾಕಿ", "ಡೆಲಿವರಿ", "ಕೊನೆಯ ದಿನಾಂಕ", "ಹಿಂತಿರುಗಿಸುವ")
+                if (!dueSaid) cols.indexOfFirst { it.first == "Due" && it.second == FieldType.DATE }.takeIf { it >= 0 && cols.none { c -> c.first == "Date" } }
+                    ?.let { i -> cols[i] = "Date" to FieldType.DATE }
+                // and the list keeps the order it was said in; a name box it added stays in front
+                val ordered = cols.sortedBy { c -> at(c) }
+                cols.clear(); cols.addAll(ordered)
+            }
         }
-        if (cols.none { it.second == FieldType.TEXT }) cols.add(0, "Name" to FieldType.TEXT)
+        // a walk log of date, steps and distance needs no name box: its date is the title
+        if (cols.none { it.second == FieldType.TEXT } && !(explicit.size >= 3 && cols.any { it.second == FieldType.DATE })) cols.add(0, "Name" to FieldType.TEXT)
         if (template == null && cols.none { it.second == FieldType.DATE }) cols += "Date" to FieldType.DATE
 
+        // "vaccine date … next vaccine": the next date sits right after the last one, as it was said
+        cols.toList().filter { it.second == FieldType.DATE && it.first.startsWith("Next ") }.forEach { nx ->
+            val w = nx.first.removePrefix("Next ").lowercase(Locale.ROOT)
+            val last = cols.indexOfFirst { c -> c !== nx && c.second == FieldType.DATE && w in c.first.lowercase(Locale.ROOT) }
+            if (last >= 0 && cols.indexOf(nx) < last) { cols.remove(nx); cols.add(cols.indexOfFirst { c -> c !== nx && c.second == FieldType.DATE && w in c.first.lowercase(Locale.ROOT) } + 1, nx) }
+        }
         val taken = mutableSetOf<String>()
         // "available" or "in stock" with nothing counted is a yes / no: is the dish or item on offer today
         val counted = cols.any { it.second == FieldType.NUMBER }
@@ -1011,13 +1064,21 @@ object Planner {
             Column(Column.keyFor(n, taken).also { taken += it }, n, if (opts.size >= 2) FieldType.CHOICE else if (yesNo) FieldType.CHECK else t, required = i == 0, options = opts)
         }
         val asked = explicit.map { it.first }.toSet()
-        val columns = withSums(s, withCalculations(s, typed, understood, asked), understood, asked)
+        val columns0 = perSums(s, meterSums(s, withSums(s, withCalculations(s, typed, understood, asked), understood, asked), understood), understood)
+        val columns = statedSums(normalise(request), columns0, understood)
+            // a box that is already one of a dropdown's choices ("Finished" beside Status reading / finished) is not asked twice
+            .let { cs -> cs.filterNot { c -> c.name !in asked && c.formula == null && cs.any { d -> d.type == FieldType.CHOICE && d.options.any { o -> o.equals(c.name, true) } } } }
+            // "sweet shop orders customer name …": the kind's own word ("Orders") is not a box of its own
+            .let { cs -> cs.filterNot { c -> c.formula == null && template != null && cs.size > 3 && c.type == FieldType.NUMBER && c.name in setOf("Orders", "Bookings", "Sales", "Customers", "Records", "Entries") &&
+                c.name.equals(template.name.substringAfterLast(' '), true) } }
         // A page lists prices; adding them up means nothing to the people reading it. Profit is the total that matters.
         // with GST in the app, what is kept is the profit after it
         val money = if (site || template?.name in setOf("Price List", "Menu", "Catalogue", "Timetable")) null else columns.firstOrNull { it.name == "Profit after GST" } ?: columns.firstOrNull { it.formula != null && it.type == FieldType.MONEY } ?: columns.firstOrNull { it.type == FieldType.MONEY && !it.name.equals("Advance", true) }
             ?: columns.firstOrNull { it.type == FieldType.MONEY }
         // "due date with reminder": the reminder is for the due date, not the day it was written
         val date = columns.firstOrNull { it.type == FieldType.DATE && it.name.contains("due", true) && has(s, "due", "देय", "ಬಾಕಿ") }
+            // "next service date reminder": the reminder is for the next one
+            ?: columns.firstOrNull { it.type == FieldType.DATE && it.name.startsWith("Next ", true) && wantsNext(s) }
             ?: columns.firstOrNull { it.type == FieldType.DATE }
 
         var reminder: Reminder? = null
@@ -1053,13 +1114,21 @@ object Planner {
         val trade = tradeOf(s)
         val name = explicitName(request)
             ?: ownName
+            ?: (if (misfit && trade == null && subject.none { w -> w.any { c -> isIndic(c) } } &&
+                // "visitor" adds nothing to Visitors; "split bills" says more than Bills
+                !(template!!.name.split(" ").size == subject.size && subject.all { w -> template.name.lowercase(Locale.ROOT).split(" ").any { t -> t.take(4) == w.take(4) } })) titleCase(subject.filter { it !in unsupportedWordsIn(s) }.take(3)).ifEmpty { null } else null)
             ?: trade?.let { tr -> tradeName(tr, if (understood.contains("Kind of app: Stock & Profit")) "Stock & Profit" else template?.name) }
             ?: "Stock & Profit".takeIf { understood.contains("Kind of app: Stock & Profit") }
             ?: template?.let { t -> nameFor(t, subject) }
             ?: (if (understood.contains("Kind of app: Notes")) "Notes" else null)
             ?: titleCase(subject.filter { it !in unsupportedWordsIn(s) }.take(3)).ifEmpty { "My Records" }
+        // "gym members", "pet clinic patients": the place said goes in front of a template's plain name
+        val placed = if (site || explicitName(request) != null || ownName != null || name.split(" ").size > 2) name else
+            PLACES.firstOrNull { pl -> Regex("\\b$pl\\b").containsMatchIn(s) }
+                ?.takeIf { pl -> pl.split(" ").none { w -> name.lowercase(Locale.ROOT).contains(w) } }
+                ?.let { pl -> "${titleCase(pl.split(" "))} $name" } ?: name
         val plan = AppPlan(
-            name = name,
+            name = placed,
             columns = columns,
             totalKey = money?.key,
             reminder = reminder,
@@ -1232,7 +1301,12 @@ object Planner {
     /** "km to miles", "celsius to fahrenheit", "bill splitter": calculators even without the word. */
     private fun conversion(s: String): Calc? {
         if (has(s, *RECORDY) || has(s, "log", "trip", "trips")) return null
-        if (has(s, "splitter", "split the bill", "split bill", "bill split", "share the bill", "bill sharing")) return calculators.first { it.name == "Bill Splitter" }
+        if (has(s, "splitter", "split the bill", "split bill", "bill split", "share the bill", "bill sharing")) {
+            // a list with a date or an item in it is a book of bills to keep, not a one-off sum: that is a register
+            val listed = explicitFields(s)
+            if (listed.size >= 3 && listed.any { it.second == FieldType.DATE || (it.second == FieldType.TEXT && it.options.isEmpty()) }) return null
+            return calculators.first { it.name == "Bill Splitter" }
+        }
         if (!Regex(" to | into |convert").containsMatchIn(" $s ")) return null
         return calculators.firstOrNull { c -> c.name in setOf("Km to Miles", "Temperature Converter", "Kg to Pounds") && has(s, *c.words.toTypedArray()) }
     }
@@ -1373,7 +1447,7 @@ object Planner {
         val s = s0.replace(Regex("\\b(weight|fat|hair|wait) loss\\b"), "$1")
         // a tailor stitches the customer's own shirt: clothes there are orders, not stock
         val tailoring = has(s, "tailor", "tailoring", "tailors", "stitch", "stitching", "stitched", "silai", "darzi", "boutique", "alteration",
-            "measurement", "measurements", "सिलाई", "दर्जी", "टेलर", "नाप", "ಟೈಲರ್", "ಟೈಲರಿಂಗ್", "ಹೊಲಿಗೆ", "ಅಳತೆ")
+            "measurement", "measurements", "laundry", "dhobi", "dry clean", "dry cleaning", "ironing", "washing", "धोबी", "लॉन्ड्री", "ಲಾಂಡ್ರಿ", "सिलाई", "दर्जी", "टेलर", "नाप", "ಟೈಲರ್", "ಟೈಲರಿಂಗ್", "ಹೊಲಿಗೆ", "ಅಳತೆ")
         val stockProfit = !tailoring && ((has(s, *PROFIT) && has(s, *STOCKY)) || (has(s, *GOODS) && has(s, *SELLY)))
         if (!stockProfit && !has(s, *CALC)) return cols
         val out = mutableListOf<Column>()
@@ -1474,7 +1548,9 @@ object Planner {
         fun add(n: String, t: FieldType, f: String? = null): Column =
             Column(Column.keyFor(n, out.map { it.key }), n, t, formula = f).also { out += it }
         fun input(vararg rx: String) = out.firstOrNull { c -> c.formula == null && (c.type == M || c.type == N) && rx.any { Regex("(?i)\\b$it").containsMatchIn(c.name) } }
-        val qty = input("quantity", "qty", "pieces", "litres", "kg", "meals", "clothes")?.takeIf { it.type == N }
+        if (out.none { it.formula != null } && out.any { it.formula == null && it.type == N && it.name in said && Regex("(?i)\\bsold\\b").containsMatchIn(it.name) } &&
+            out.none { it.name.equals("Stock", true) || it.name.equals("Remaining", true) }) out.removeAll { it.formula == null && it.name == "Quantity" && it.name !in said }
+        val qty = input("quantity", "qty", "pieces", "litres", "kg", "meals", "clothes", "sold")?.takeIf { it.type == N }
         val price = input("price", "rate")?.takeIf { it.type == M }
         if (qty != null && price != null) {
             val asked = out.firstOrNull { it.formula == null && it.name.equals("Total", true) }
@@ -1490,6 +1566,38 @@ object Planner {
                 val pi = out.indexOf(price); val ti = out.indexOfFirst { it.formula == "${qty.key} * ${price.key}" }
                 if (pi > ti) { out.removeAt(pi); out.add(ti, price) }
                 understood += "Worked out by itself: ${out[out.indexOfFirst { it.formula == "${qty.key} * ${price.key}" }].name}"
+            }
+        }
+        // "item, amount, number of people, share per person": each one's share
+        val share = out.indexOfFirst { it.formula == null && Regex("(?i)^(share|each|per person|share per person|each pays|share person)$").matches(it.name) }
+        val heads = out.firstOrNull { it.formula == null && it.type == N && Regex("(?i)people|persons|members|friends|guests").containsMatchIn(it.name) }
+        val whole0 = out.firstOrNull { it.formula == null && it.type == M && Regex("(?i)^(amount|total|bill|cost|price)$").matches(it.name) }
+        if (share >= 0 && heads != null && whole0 != null) {
+            out[share] = out[share].copy(name = "Share per person", type = M, formula = "${whole0.key} / ${heads.key}", required = false)
+            understood += "Worked out by itself: Share per person"
+        } else if (share < 0 && heads != null && whole0 != null && has(s, "split", "splitting", "share the bill", "divide", "divided", "बाँट", "बांट", "ಹಂಚ")) {
+            // a bill split among people: each one's share is the point, even when it was not named
+            out += Column(Column.keyFor("Share per person", out.map { it.key }), "Share per person", M, formula = "${whole0.key} / ${heads.key}")
+            understood += "Worked out by itself: Share per person"
+        }
+        // "morning litres, evening litres, total": the total adds them; marks in each subject add up, and the percentage follows
+        val tot = out.indexOfFirst { it.formula == null && Regex("(?i)^total( \\w+)?$").matches(it.name) && it.name.lowercase(Locale.ROOT) !in setOf("total pay", "total salary", "total wages", "total bill", "total cost", "total price") }
+        if (tot >= 0 && price == null) {
+            val subjects = out.filter { it.formula == null && it.type == N && it.name.lowercase(Locale.ROOT) in SUBJECTS }
+            val bySuffix = out.filter { it.formula == null && it.type == N && it.name.contains(' ') }.groupBy { it.name.substringAfterLast(' ').lowercase(Locale.ROOT) }
+                .values.firstOrNull { it.size >= 2 }
+            val parts = subjects.takeIf { it.size >= 2 } ?: bySuffix
+            if (parts != null) {
+                val unit = parts.first().name.substringAfterLast(' ').takeIf { subjects.size < 2 }
+                out[tot] = out[tot].copy(name = if (unit != null) "Total ${unit.lowercase(Locale.ROOT)}" else "Total", type = N, formula = parts.joinToString(" + ") { it.key }, required = false)
+                if (unit != null) out.removeAll { it.formula == null && it.name == "Quantity" }
+                understood += "Worked out by itself: ${out.first { it.formula == parts.joinToString(" + ") { p -> p.key } }.name}"
+                if (subjects.size >= 2 && has(s, "percentage", "percent", "%")) {
+                    out.removeAll { it.formula == null && it.name.lowercase(Locale.ROOT) in setOf("percentage", "percent") }
+                    val t = out.first { it.formula == parts.joinToString(" + ") { p -> p.key } }
+                    add("Percentage", N, "${t.key} / ${subjects.size}")
+                    understood += "Worked out by itself: Percentage (each subject out of 100)"
+                }
             }
         }
         // "price, advance, balance": what is still to come is the whole less what was paid
@@ -1532,6 +1640,8 @@ object Planner {
     private fun lowStockAsked(s: String) = has(s, *REMIND) && has(s, "low", "runs out", "run out", "running out", "finish", "finishes", "over", "khatam", "kam",
         "खत्म", "ख़त्म", "कम", "ಖಾಲಿ", "ಕಡಿಮೆ") && has(s, *STOCKY)
 
+    private val PLACES = listOf("pet clinic", "vet clinic", "dental clinic", "gym", "hostel", "hospital", "library", "coaching",
+        "tiffin", "mess", "temple", "ngo", "pg", "farm", "garage", "school", "college")
     /** Trades named in one word: "my bakery" is a Bakery, as "my clothing shop" is a Clothing Shop. */
     private val SOLO_TRADES = mapOf("bakery" to "bakery", "bakeries" to "bakery", "pharmacy" to "pharmacy", "cafe" to "cafe", "canteen" to "canteen",
         "restaurant" to "restaurant", "dhaba" to "dhaba", "dairy" to "dairy", "boutique" to "boutique", "nursery" to "nursery")
@@ -1548,7 +1658,9 @@ object Planner {
     /** The app's name with its trade: "Clothing Shop Stock", "Kirana Shop Credit Book"; null when the kind of app already says it. */
     private fun tradeName(trade: String, kind: String?): String? = when (kind) {
         "Stock & Profit", "Stock List" -> "$trade Stock"
-        "Credit Book", "Sales", "Purchases", "Accounts", "Expenses" -> "$trade $kind"
+        "Credit Book", "Sales", "Purchases", "Accounts", "Expenses", "Orders" -> "$trade $kind"
+        // a sweet shop's orders are not cake orders; a bakery's are
+        "Cake Orders" -> if (trade.endsWith(" Shop")) "$trade Orders" else null
         else -> null
     }
 
@@ -1571,11 +1683,22 @@ object Planner {
         // Hindi names the column before the postposition: "फोन नंबर के साथ", "बाकी पैसे वाला".
         val hindiBefore = hindiWith.find(s)?.let { h -> listedFields(h.groupValues[1].split(Regex(fold("(?:^|\\s)(?:बनाओ|बनाइए|बनाएं|बनाएँ|बना दो|लिए|ऐप|एप)(?=\\s|$)"))).last(), s) }.orEmpty()
         val m = Regex(fold("(?:with|having|columns?|fields?|containing|including|jisme|jismein|jisme mein|jis me|jisame|जिसमें|जिसमे|साथ में)\\s+(.+)$")).find(s)
-            ?: return hindiBefore
-        var tail = m.groupValues[1]
+        // "where I can write customer name, phone, items and amount": only the boxes it knows, so a sentence never becomes columns
+        if (m == null) Regex("(?:where|in which|so) i (?:can|will|want to|need to) (?:write|note|enter|record|keep|add|put|store|save|track)(?: down)?\\s+(.+)$").find(s)?.let { w ->
+            val known = listedFields(featureCut(w.groupValues[1]), s, knownOnly = true)
+            if (known.size >= 2) return (hindiBefore + known).distinctBy { it.first.lowercase(Locale.ROOT) }
+        }
+        if (m == null) return hindiBefore
+        return (hindiBefore + listedFields(featureCut(m.groupValues[1]), s)).distinctBy { it.first.lowercase(Locale.ROOT) }
+    }
+
+    private fun featureCut(t: String): String {
+        var tail = t
         // stop at feature words
-        tail = tail.split(Regex(fold("\\b(remind\\w*|remaind\\w*|remainder\\w*|remined|alert\\w*|notif\\w*|similar|previous\\w*|last time|nfc|tag|lock|fingerprint|and lock|that|which|so that|when)\\b|याद|लॉक|ನೆನಪ"))).first()
-        return (hindiBefore + listedFields(tail, s)).distinctBy { it.first.lowercase(Locale.ROOT) }
+        tail = tail.split(Regex(fold("\\b(remind\\w*|remaind\\w*|remainder\\w*|remined|alert\\w*|notif\\w*|similar|previous(?!\\s+(?:reading|readings|meter|balance|stock|count|km|odometer|due|dues))\\w*|last time|nfc|tag|lock|fingerprint|and lock|that|which|so that|when)\\b|याद|लॉक|ನೆನಪ"))).first()
+        // "bill at 8 rupees per unit": a rate for the sum, not columns named "At" and "Amount"
+        tail = tail.replace(Regex("(?:\\b(?:at|@|of)\\s*)?(?:₹|\\brs\\.? ?)?\\b\\d+(?:\\.\\d+)?\\s*(?:rupees?|rs|₹)?\\s*(?:per|a|an|each|/)\\s*(?:unit|meal|day|kg|kilo|piece|item|plate|can|litre|liter|hour|month)s?\\b"), " ")
+        return tail
     }
 
     private data class Phrase(val toks: List<String>, val name: String, val type: FieldType, val kind: String = name, val spoken: Boolean = false)
@@ -1609,9 +1732,186 @@ object Planner {
      * (an unknown Hindi or Kannada word would make an unreadable column, so it is left out); "dropdown" makes the column before it
      * a dropdown of the choices said after it.
      */
+    /** Things you count are numbers ("balls", "steps", "team size"); a rate that isn't money is a number too ("strike rate"). */
+    private fun countedOrRate(f: Field): Field {
+        if (f.options.isNotEmpty()) return f
+        val n = f.first.lowercase(Locale.ROOT)
+        // the price paid for the goods is the Cost price; the price they sell at is the Selling price
+        if (n in setOf("purchase price", "buying price", "buy price", "purchase rate", "purchase cost")) return f.copy(first = "Cost price", second = FieldType.MONEY)
+        // "next vaccine", "next service": the day it is due
+        if (f.second == FieldType.TEXT && n.startsWith("next ") && n.split(' ').size <= 3) return f.copy(second = FieldType.DATE)
+        val last = n.substringAfterLast(' ')
+        if (f.second == FieldType.TEXT && (last in COUNTED || n in COUNTED_NAMES)) return f.copy(second = FieldType.NUMBER)
+        if (f.second == FieldType.MONEY && NOT_MONEY_RATE.any { n == it || n.endsWith(" $it") }) return f.copy(second = FieldType.NUMBER)
+        return f
+    }
+    private val SUBJECTS = setOf("maths", "math", "mathematics", "science", "english", "hindi", "kannada", "sanskrit", "social", "social science",
+        "physics", "chemistry", "biology", "computer", "computers", "history", "geography", "evs", "economics", "accounts", "tamil", "telugu", "marathi")
+    private val MONEY_WORDS = setOf("income", "expenses", "expense", "savings", "saving", "salary", "earnings", "earning", "spent", "fees", "spending", "profit", "loss")
+    /** What the whole request says about a box's kind: "number of tiffins" is a count; maths in a marks app is a mark. */
+    private fun typedBySaying(fs: List<Field>, s: String): List<Field> {
+        val counted = Regex("\\b(?:number|no|num|count) of (\\w+)").findAll(s).map { it.groupValues[1] }.toSet()
+        val marks = has(s, "marks", "mark", "exam", "exams", "score", "scores", "result", "results", "report card", "test", "tests", "grades")
+        // "clothes count", "plates count": one number named by the thing counted, never a text column plus a stray Quantity
+        val merged = fs.toMutableList()
+        var k = 0
+        while (k < merged.size - 1) {
+            val f = merged[k]; val q = merged[k + 1]
+            val w = f.first.lowercase(Locale.ROOT)
+            if (f.second == FieldType.TEXT && f.options.isEmpty() && q.first == "Quantity" && q.second == FieldType.NUMBER &&
+                Regex("\\b${Regex.escape(w)} count\\b").containsMatchIn(s)) {
+                merged[k] = f.copy(second = FieldType.NUMBER); merged.removeAt(k + 1)
+            }
+            k++
+        }
+        return merged.map { f ->
+            val n = f.first.lowercase(Locale.ROOT)
+            when {
+                f.second != FieldType.TEXT || f.options.isNotEmpty() -> f
+                n in counted || n + "s" in counted || n.removeSuffix("s") in counted -> f.copy(second = FieldType.NUMBER)
+                marks && n in SUBJECTS -> f.copy(second = FieldType.NUMBER)
+                n.substringAfterLast(' ') in MONEY_WORDS -> f.copy(second = FieldType.MONEY)
+                else -> f
+            }
+        }
+    }
+    private val COUNTED = setOf("readings", "reading", "glasses", "bunches", "dozen", "litres", "liters", "tiffins", "goal", "target", "marks", "score",
+        "attempts", "calls", "orders", "pairs", "packs", "bundles", "balls", "fours", "sixes", "runs", "wickets", "overs", "goals", "points", "steps", "trips", "cans", "bottles",
+        "packets", "boxes", "bags", "pieces", "pcs", "people", "persons", "guests", "seats", "count", "units", "hours", "minutes", "laps", "reps", "sets",
+        "visits", "sessions", "classes", "nights", "copies", "plates", "meals", "students", "members", "children", "kids", "pages", "km", "kms")
+    /** Meter readings: units used = current - previous; the bill = units x the rate said ("8 rupees per unit"). */
+    private fun meterSums(s: String, cols: List<Column>, understood: MutableList<String>): List<Column> {
+        val prev = cols.firstOrNull { it.name.equals("Previous reading", true) } ?: return cols
+        val cur = cols.firstOrNull { it.name.equals("Current reading", true) } ?: return cols
+        val units = cols.firstOrNull { it.name.equals("Units used", true) && it.formula == null } ?: return cols
+        val rate = Regex("(\\d+(?:\\.\\d+)?)\\s*(?:rupees|rs|₹)?\\s*(?:per|a|an|each|/)\\s*unit").find(s)?.groupValues?.get(1)
+        val bill = cols.firstOrNull { it.type == FieldType.MONEY && it.formula == null && it.name.lowercase(Locale.ROOT) in setOf("bill", "amount", "bill amount", "charge", "total") }
+        understood += "Units used = Current reading − Previous reading"
+        if (rate != null && bill != null) understood += "${bill.name} = Units used × ₹$rate"
+        return cols.map { c -> when {
+            c === units -> c.copy(formula = "${cur.key} - ${prev.key}")
+            rate != null && c === bill -> c.copy(formula = "${units.key} * $rate")
+            else -> c
+        } }
+    }
+    /** "savings which is income minus expenses", "profit = sales - cost": the box named, worked out as said. */
+    private fun statedSums(s: String, cols: List<Column>, understood: MutableList<String>): List<Column> {
+        val m = Regex("\\b([a-z]+(?: [a-z]+)?) (?:which is|that is|is|=|equals|will be|should be) ([a-z]+(?: [a-z]+)?) (minus|plus|times|into|divided by|-|\\+) ([a-z]+(?: [a-z]+)?)\\b").find(s)
+        if (m == null) {
+            // income, expenses and savings: what is saved is what came in less what went
+            val inc = cols.firstOrNull { it.formula == null && it.type == FieldType.MONEY && it.name.equals("Income", true) }
+            val exp = cols.firstOrNull { it.formula == null && it.type == FieldType.MONEY && it.name.equals("Expenses", true) }
+            val sav = cols.indexOfFirst { it.formula == null && it.name.lowercase(Locale.ROOT) in setOf("savings", "saved", "balance") }
+            if (inc == null || exp == null || sav < 0) return cols
+            understood += "Worked out by itself: ${cols[sav].name} = Income − Expenses"
+            return cols.mapIndexed { x, c -> if (x == sav) c.copy(type = FieldType.MONEY, formula = "${inc.key} - ${exp.key}", required = false) else c }
+        }
+        fun find(w: String) = cols.firstOrNull { c -> c.type in setOf(FieldType.NUMBER, FieldType.MONEY) && w.split(" ").any { x -> c.name.lowercase(Locale.ROOT).split(" ").any { it.take(4) == x.take(4) } } }
+        val a = find(m.groupValues[2]) ?: return cols
+        val b = find(m.groupValues[4])?.takeIf { it !== a } ?: return cols
+        val op = when (m.groupValues[3]) { "minus", "-" -> "-"; "plus", "+" -> "+"; "times", "into" -> "*"; else -> "/" }
+        val name = m.groupValues[1].split(" ").last().replaceFirstChar { it.titlecase(Locale.ROOT) }
+        val f = "${a.key} $op ${b.key}"
+        val type = if (a.type == FieldType.MONEY || b.type == FieldType.MONEY) FieldType.MONEY else FieldType.NUMBER
+        val i = cols.indexOfFirst { it !== a && it !== b && it.name.equals(name, true) }
+        understood += "Worked out by itself: $name = ${a.name} ${m.groupValues[3]} ${b.name}"
+        return if (i >= 0) cols.mapIndexed { x, c -> if (x == i) c.copy(type = type, formula = f, required = false) else c }
+        else cols + Column(Column.keyFor(name, cols.map { it.key }), name, type, formula = f)
+    }
+
+    // "meals per day, price per meal, days and monthly bill": the bill is price × meals × days
+    private fun perSums(s: String, cols: List<Column>, understood: MutableList<String>): List<Column> {
+        if (!Regex("\\bper\\b").containsMatchIn(s) || cols.any { it.formula != null }) return cols
+        val bill = cols.lastOrNull { it.type == FieldType.MONEY && Regex("bill|total|amount|payable").containsMatchIn(it.name.lowercase(Locale.ROOT)) } ?: return cols
+        val price = cols.singleOrNull { it !== bill && it.type == FieldType.MONEY } ?: return cols
+        // an odometer, a reading or an age is noted, never multiplied into a bill
+        val counts = cols.filter { it.type == FieldType.NUMBER && !Regex("(?i)odometer|reading|\\bkm\\b|\\bage\\b|rating|score|marks|room|table|year|number").containsMatchIn(it.name) }
+        if (counts.isEmpty() || counts.size > 3) return cols
+        understood += "${bill.name} = ${(listOf(price) + counts).joinToString(" × ") { it.name }}"
+        return cols.map { if (it === bill) it.copy(formula = (listOf(price) + counts).joinToString(" * ") { c -> c.key }) else it }
+    }
+    private val MEALS = setOf("breakfast", "lunch", "dinner", "snacks", "snack", "tea", "supper")
+    private val CHOICE_NAMES = setOf("species", "animal", "type", "breed", "gender", "size", "colour", "color", "category", "mode", "status", "kind", "grade", "shift", "plan", "service", "flavour", "flavor", "priority")
+    private val LISTED_PEOPLE = setOf("owner", "tenant", "guardian", "landlord")
+    // What a judge said, tidied: "book name" is one box, a count per meal, plain "days", table numbers, a bare "owner".
+    private fun tidyAsked(fs: List<Field>, said: String): List<Field> {
+        val low = said.lowercase(Locale.ROOT)
+        fun cap(w: String) = w.replaceFirstChar { it.titlecase(Locale.ROOT) }
+        val out = mutableListOf<Field>()
+        fs.forEach { f ->
+            val prev = out.lastOrNull()
+            val ws = f.first.lowercase(Locale.ROOT).split(" ")
+            when {
+                f.first == "Name" && !f.naming && prev != null && prev.second == FieldType.TEXT && !prev.first.contains(" ") &&
+                    Regex("\\b${Regex.escape(prev.first.lowercase(Locale.ROOT))}s? name\\b").containsMatchIn(low) -> {}
+                ws.size >= 2 && ws.all { it in MEALS } -> ws.forEach { out += Field(cap(it), FieldType.NUMBER) }
+                f.first == "Quantity" && prev != null && prev.first.lowercase(Locale.ROOT) in MEALS -> {}
+                f.first == "Days worked" && !Regex("work|present|attend|labou?r|staff|salary|wage|काम|ಕೆಲಸ").containsMatchIn(low) -> out += f.copy(first = "Days", kind = "Days")
+                f.second == FieldType.TEXT && Regex("(table|seat|token|bed) (number|no)").matches(f.first.lowercase(Locale.ROOT)) -> out += f.copy(second = FieldType.NUMBER)
+                else -> out += f
+            }
+        }
+        // spoken with no commas: "species dog cat bird" came out as four boxes; the plain words after a box are its choices
+        var i = 0
+        while (i < out.size) {
+            val head = out[i]
+            var j = i + 1
+            while (j < out.size && out[j].second == FieldType.TEXT && !out[j].first.contains(" ") && out[j].options.isEmpty() &&
+                phrases.none { ph -> ph.toks == listOf(out[j].first.lowercase(Locale.ROOT)) }) j++
+            val opts = out.subList(i + 1, j).map { it.first }
+            if (opts.size >= 2 && head.second in setOf(FieldType.TEXT, FieldType.CHOICE) &&
+                Regex("\\b${Regex.escape(head.first.lowercase(Locale.ROOT))}\\s+(?:(?:like|is|or|and|either)\\s+)?" +
+                    opts.joinToString("\\s+(?:(?:or|and)\\s+)?") { Regex.escape(it.lowercase(Locale.ROOT)) } + "\\b").containsMatchIn(low)) {
+                out[i] = head.copy(second = FieldType.CHOICE, options = opts)
+                repeat(opts.size) { out.removeAt(i + 1) }
+            }
+            i++
+        }
+        // "species dog, cat, bird": said with commas, the first choice sticks to the box's name; gather them back
+        var h = 0
+        while (h < out.size) {
+            val f = out[h]
+            val ws = f.first.lowercase(Locale.ROOT).split(" ")
+            if (f.options.isEmpty() && f.second in setOf(FieldType.TEXT, FieldType.CHOICE) && ws.size == 2 && ws[0] in CHOICE_NAMES) {
+                Regex("\\b${Regex.escape(ws[0])}\\s+${Regex.escape(ws[1])}((?:\\s*(?:,|/|\\bor\\b|\\band\\b)\\s*[a-z]+\\b)+)").find(low)?.let { m ->
+                    val later = out.drop(h + 1).map { it.first.lowercase(Locale.ROOT) }
+                    val opts = mutableListOf(ws[1])
+                    for (w in m.groupValues[1].split(Regex("\\s*(?:,|/|\\bor\\b|\\band\\b)\\s*")).filter { it.isNotBlank() }) {
+                        if (later.any { l -> l.contains(" ") && l.startsWith("$w ") } || phrases.any { ph -> ph.toks == listOf(w) }) break
+                        opts += w
+                    }
+                    if (opts.size >= 2) {
+                        out[h] = f.copy(first = cap(ws[0]), second = FieldType.CHOICE, options = opts.map { cap(it) }, kind = cap(ws[0]))
+                        out.removeAll { o -> o !== out[h] && o.options.isEmpty() && !o.first.contains(" ") && o.first.lowercase(Locale.ROOT) in opts }
+                    }
+                }
+            }
+            h++
+        }
+        val asked = low.substringAfter(" with ", "")
+        LISTED_PEOPLE.forEach { w ->
+            if ((Regex("(^|,|\\band\\b|\\bwith\\b)\\s*$w\\s*(,|\\band\\b|$)").containsMatchIn(low) || Regex("\\b$w\\b").containsMatchIn(asked)) &&
+                out.none { w in it.first.lowercase(Locale.ROOT) })
+                out.add(minOf(1, out.size), Field(cap(w), FieldType.TEXT))
+        }
+        // "remind me before next vaccine": the next date is a box of its own, even when the list stopped before it
+        Regex("\\b(?:remind|alert|notify)\\w*(?: me)?(?: \\d+ days?)? (?:before|on|for|about) (?:the |my |his |her )?next ([a-z]+)").find(low)?.let { m ->
+            val w = m.groupValues[1]
+            if (out.none { it.first.lowercase(Locale.ROOT).startsWith("next") } && out.any { it.second == FieldType.DATE || w in it.first.lowercase(Locale.ROOT) })
+                out += Field("Next $w", FieldType.DATE)
+        }
+        return out
+    }
+    private fun wantsNext(s: String) = Regex("\\bnext\\b").containsMatchIn(s)
+    private val METER_WHEN = setOf("previous", "current", "old", "new", "opening", "closing", "start", "starting", "end", "ending", "last", "present", "initial", "final")
+    private val METER_WHAT = setOf("reading", "readings", "meter", "odometer", "km", "balance", "stock", "count")
+    private val COUNTED_NAMES = setOf("team size", "group size", "family size", "batch size", "head count", "headcount", "age")
+    private val NOT_MONEY_RATE = listOf("strike rate", "run rate", "heart rate", "growth rate", "conversion rate", "interest rate", "tax rate", "gst rate", "success rate", "pulse rate")
+
     private fun listedFields(text: String, whole: String = "", knownOnly: Boolean = false): List<Field> {
         val said = fold(whole.substringBefore(text))
-        val toks = COMPOUND_OPTIONS.fold(dropdownWords(text).replace("black and white", "black-and-white").replace("b w", "black-and-white")) { t, o -> t.replace(Regex("\\b$o\\b"), o.replace(" ", "-")) }
+        val toks = COMPOUND_OPTIONS.fold(dropdownWords(text.replace(Regex("\\bout of (?:\\d+|five|ten|hundred|twenty|fifty)\\b"), " ")
+            .replace(Regex("\\b(goal|target)\\s+(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)\\b"), "$1")).replace("black and white", "black-and-white").replace("b w", "black-and-white")) { t, o -> t.replace(Regex("\\b$o\\b"), o.replace(" ", "-")) }
             .split(" ").filter { it.isNotBlank() }
             .let { t -> t.filterIndexed { x, w -> !(w in setOf("number", "no", "num") && t.getOrNull(x + 1) == "of") } }
         val n = toks.size
@@ -1635,8 +1935,28 @@ object Planner {
             fun end() { if (cur.isNotEmpty()) { if (cur.size >= 3 && cur[0] !in TITLES) opts += cur else opts += cur.joinToString(" "); cur.clear() } }
             while (k < n) {
                 val o = toks[k]
-                if (o == ",") { end(); k++; continue }
+                if (o == ",") {
+                    end()
+                    if (opts.size >= 2 && toks.getOrNull(k + 1)?.let { it in COUNTED || it in UNITS } == true) break
+                    // "dog cat bird, vaccine date": with the choices said, a part that names a known box is the next column
+                    if (opts.size >= 2) {
+                        var e = k + 1
+                        while (e < n && toks[e] != "," && toks[e] !in LIST_AND) e++
+                        // only when the part is a known box whole ("due date"), or its first word is said again elsewhere
+                        // ("vaccine date … next vaccine"); "massage date" after "haircut, facial" is still a choice and a date
+                        val whole = phraseAt(toks, k + 1)?.toks?.size == e - k - 1
+                        val again = toks.withIndex().any { (x, t) -> (x < k + 1 || x >= e) && t == toks[k + 1] }
+                        if (e - k - 1 >= 2 && (k + 1 until e).any { phraseAt(toks, it) != null } && (whole || again)) break
+                    }
+                    k++; continue
+                }
                 if (o == "dropdown") break
+                // "… and paid tick box": the word before a tick is a yes / no column, not one more choice
+                if (o == "tick" || o == "checkbox") {
+                    if (cur.isNotEmpty()) { k -= cur.size; cur.clear() } else if (opts.isNotEmpty()) { k -= opts.removeAt(opts.size - 1).split(" ").size }
+                    while (k > start && toks[k - 1] in LIST_AND) k--
+                    break
+                }
                 val to = toks.getOrNull(k + 1) in setOf("to", "till", "until", "-")
                 val far = toks.getOrNull(k + 2)
                 if (to && far != null && ((o.all { it.isDigit() } && far.all { it.isDigit() }) || (o in MONTHS && far in MONTHS))) {
@@ -1677,13 +1997,33 @@ object Planner {
         }
 
         fun flush() {
+            // "block a b c": a head said before single letters is a choice of them ("a" is a letter here, not a word)
+            val heads = pending.takeWhile { it.length > 1 }
+            val letters = pending.drop(heads.size).filter { it != "or" && it !in LIST_AND }
+            if (heads.size in 1..2 && heads.none { it in LIST_FILLER } && letters.size >= 2 && letters.all { it.length == 1 && it[0] in 'a'..'z' }) {
+                pending.clear(); emit(Field(cap(heads), FieldType.CHOICE, letters.map { it.uppercase(Locale.ROOT) })); return
+            }
+            // "share per person": "per …" says what it is counted by, not more of its name
+            val perAt = pending.indexOf("per")
+            if (perAt > 0) { val stop = minOf(pending.size, perAt + 2); repeat(stop - perAt) { pending.removeAt(perAt) } }
             val raw = pending.filter { it !in LIST_FILLER || it == "or" }
             pending.clear()
+            // "present absent half day": three ways a day went, so a choice, not a tick
+            if ("present" in raw && "absent" in raw && raw.count { it != "or" && it !in LIST_AND } >= 3) {
+                emit(Field("Attendance", FieldType.CHOICE, raw.filter { it != "or" && it !in LIST_AND }.map { it.replace("-", " ").replaceFirstChar { c -> c.titlecase(Locale.ROOT) } })); return
+            }
             if (raw.isEmpty() || raw.any { w -> w.any { isIndic(it) } } || raw.all { w -> w.all { it.isDigit() } }) return
+            // "previous reading", "current reading", "units used": numbers off a meter, kept under their own names
+            if (raw.size == 2 && raw[0] in METER_WHEN && raw[1] in METER_WHAT) { emit(Field(cap(raw), FieldType.NUMBER)); return }
+            if (raw.size == 2 && raw[0] == "units" && raw[1] in setOf("used", "consumed")) { emit(Field("Units used", FieldType.NUMBER)); return }
             // things this phone can't do (take a UPI payment, send a message) are said, not columns
             raw.joinToString(" ").let { j -> if (unsupportedIn(j).isNotEmpty() || has(j, *REMIND) || has(j, *RECALL)) return }
             // "returned yes or no" where "returned" was already a column: that column is the tick
             if (out.isNotEmpty() && (CHECK_TAILS.any { it == raw } || raw == listOf("yes") || raw == listOf("no"))) { out[out.size - 1] = out.last().copy(second = FieldType.CHECK, options = emptyList()); return }
+            // "rsvp yes no maybe": three answers, so the column before is a choice, not a tick
+            if (out.isNotEmpty() && "maybe" in raw && raw.all { it in setOf("yes", "no", "maybe", "or") }) {
+                out[out.size - 1] = out.last().copy(second = FieldType.CHOICE, options = listOf("Yes", "No", "Maybe")); return
+            }
             // a yes / no box: "returned yes or no", "bought tick", "present or absent"
             CHECK_TAILS.firstOrNull { t -> raw.size > t.size && raw.takeLast(t.size) == t }?.let { t ->
                 val head = raw.dropLast(t.size).filter { it != "or" }
@@ -1717,7 +2057,7 @@ object Planner {
             // someone each entry is about: "borrower", "donor"
             if (ws.size == 1 && ws[0] in ROLE_WORDS) { emit(Field(cap(ws), FieldType.TEXT, kind = "Name", naming = true)); return }
             // a word the kind of app already says ("cake" flavour in cake orders) is not a column
-            if (ws.size == 1 && (ws[0] in templateKeyWords || said.split(" ").any { x -> x == ws[0] || x == ws[0] + "s" })) return
+            if (ws.size == 1 && said.split(" ").any { x -> x == ws[0] || x == ws[0] + "s" }) return
             (if (ws.size <= 3) listOf(ws) else ws.map { listOf(it) }).forEach { part ->
                 val f = classifyField(part.joinToString(" "))
                 if (f.first != "Field") emit(Field(cap(part).takeIf { f.second == FieldType.TEXT && f.first.equals(part.joinToString(" "), true) } ?: f.first, f.second))
@@ -1810,9 +2150,12 @@ object Planner {
                 before.takeLast(if (two) 2 else 1).takeIf { qs -> qs.isNotEmpty() && qs.all { ok(it) } &&
                     pending.getOrNull(pending.lastIndexOf(qs.first()) - 1) != "or" }
             } else null
+            // "next due date", "last service date": which one of the dates, never a column called "Next"
+            val which = if (p.type == FieldType.DATE && qual == null && q == null) before.lastOrNull()?.takeIf { it in setOf("next", "last", "previous", "expected") } else null
             when {
                 qual != null -> { pending.removeAt(pending.lastIndexOf(qual)); flush() }
                 q != null -> { q.forEach { w -> pending.removeAt(pending.lastIndexOf(w)) }; flush() }
+                which != null -> { pending.removeAt(pending.lastIndexOf(which)); flush() }
                 before.size == 1 && before[0] in templateKeyWords && before[0] !in ROLE_WORDS -> pending.clear()
                 before.isNotEmpty() && before.all { it in LIST_MODIFIER || fold(it).let { w -> w.length > 2 && said.split(" ").any { x -> x == w || x == w + "s" } } } -> pending.clear()
                 else -> flush()
@@ -1821,6 +2164,7 @@ object Planner {
             if (!p.spoken && p.name != p.kind && qual == null) name = p.name
             // a phrase said whole ("paid status", "orders delivered") is the column it names
             if (!p.spoken && qual == null && p.toks.size > 1) name = p.name
+            if (which != null) name = which.replaceFirstChar { it.titlecase(Locale.ROOT) } + " " + name.lowercase(Locale.ROOT).removeSuffix(" date")
             var type = p.type
             var typed = false
             // words after it that are still it
@@ -1836,7 +2180,7 @@ object Planner {
                     // "orders delivered", "eggs collected": still the count
                     p.type == FieldType.NUMBER && nx in setOf("delivered", "collected", "made", "completed", "done") -> j++
                     // "meals per month", "salary per day": still the same number
-                    (p.type == FieldType.NUMBER || p.type == FieldType.MONEY) && nx == "per" && toks.getOrNull(j + 1) in setOf("day", "week", "month", "year", "hour", "kg", "piece", "head", "person") -> j += 2
+                    (p.type == FieldType.NUMBER || p.type == FieldType.MONEY) && nx == "per" && toks.getOrNull(j + 1).let { it != null && it != "," && it !in LIST_AND } -> j += 2
                     // "date given", "date returned": which date it is
                     p.name == "Date" && spoken.size == 1 && nx in setOf("given", "taken", "received", "borrowed", "returned", "lent", "joined", "bought", "sold") -> { name = "Date $nx"; j++ }
                     p.name == "Total" && nx in setOf("pay", "salary", "wage", "wages", "bill", "price", "cost") -> { name = "Total ${nx}"; type = FieldType.MONEY; j++ }
@@ -1869,7 +2213,8 @@ object Planner {
             // its choices, said right after: "flavour chocolate vanilla", "service haircut, facial", "colour or black and white"
             if ((p.name in CHOICE_HEADS || typed) && j < n) {
                 val (opts, next) = choices(j)
-                if (opts.size >= 2) {
+                // a month's choices are months: "month, current reading and paid" is three columns
+                if (opts.size >= 2 && (p.name != "Month" || opts.all { it.lowercase(Locale.ROOT) in MONTHS })) {
                     carry.forEach { c -> emit(Field(cap(listOf(c)) + " " + spoken.joinToString(" "), type, kind = p.kind)) }; carry.clear()
                     emit(Field(name, FieldType.CHOICE, opts, kind = p.kind)); i = next; continue
                 }
@@ -1910,7 +2255,7 @@ object Planner {
         "packets", "packet", "pieces", "piece", "pcs", "cm", "inches", "inch", "minutes", "mins", "boxes", "bags", "dozen", "rupees", "rs")
     /** Choices of two words said without commas: "nail trim", "all rounder". */
     private val COMPOUND_OPTIONS = listOf("all rounder", "wicket keeper", "nail trim", "hair cut", "head massage", "hair spa", "full day", "half day",
-        "part time", "full time", "non veg", "dry clean", "steam iron", "night shift", "day shift", "one way", "round trip", "gift wrap", "home delivery")
+        "part time", "full time", "non veg", "push ups", "pull ups", "sit ups", "jumping jacks", "want to read", "to be read", "work from home", "dry clean", "steam iron", "night shift", "day shift", "one way", "round trip", "gift wrap", "home delivery")
     private val SHORT_UNITS = setOf("kg", "kgs", "gm", "gms", "g", "ml", "cm", "ltr", "pcs", "mm", "km")
     private val TITLES = setOf("dr", "mr", "mrs", "ms", "miss", "sri", "shri", "smt")
     private val CHECK_TAILS = listOf(listOf("yes", "or", "no"), listOf("yes", "no"), listOf("or", "not"), listOf("tick"), listOf("checkbox"),
@@ -2329,7 +2674,7 @@ object Planner {
     }
 
     /** Fields whose values are usually one of a few: "priority high medium low", "payment mode cash or upi". */
-    private val CHOICEY = Regex("^(?:priority|status|size|colou?r|gender|sex|category|type|kind|mode|method|payment (?:mode|method|type)|mode of payment|shift|grade|level|plan|plan type|batch|batch timing|timing|blood group|membership(?: type)?|stage|condition|quality|rating|department|branch|section|area|zone|route|unit|frequency|source|channel|platform|board|medium|language|session|slot|time slot|room type|vehicle type|service(?: type)?|order type|delivery type|work type|urgency|month|day|weekday|meal|meal type|fuel type|[\\p{L}]+ (?:type|kind|category|mode|method|status|size|level|grade|plan|shift|slot|timing|group))$")
+    private val CHOICEY = Regex("^(?:exercise|workout|activity|species|rsvp|response|role|position|course|stream|priority|status|size|colou?r|gender|sex|category|type|kind|mode|method|payment (?:mode|method|type)|mode of payment|shift|grade|level|plan|plan type|batch|batch timing|timing|blood group|membership(?: type)?|stage|condition|quality|rating|department|branch|section|area|zone|route|unit|frequency|source|channel|platform|board|medium|language|session|slot|time slot|room type|vehicle type|service(?: type)?|order type|delivery type|work type|urgency|month|day|weekday|meal|meal type|fuel type|[\\p{L}]+ (?:type|kind|category|mode|method|status|size|level|grade|plan|shift|slot|timing|group))$")
     private val BODY = listOf("chest", "bust", "waist", "hip", "hips", "length", "shoulder", "sleeve", "sleeves", "neck", "collar", "inseam", "thigh", "arm", "armhole",
         "knee", "bottom", "seat", "height", "weight", "wrist", "back", "front", "rise", "cuff", "calf", "ankle", "top length", "full length")
     private val QUALIFIER_SKIP = setOf("date", "of", "the", "a", "an", "name", "names", "phone", "number", "no", "mobile", "contact", "amount", "column", "field", "on", "for",

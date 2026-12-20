@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.focus.focusProperties
 import com.novarise.offgridstudio.data.AppPlan
 import com.novarise.offgridstudio.data.Column
 import com.novarise.offgridstudio.data.FieldType
@@ -83,9 +84,9 @@ private fun heroOf(p: AppPlan, meter: Meter?): Column? {
     return calc.lastOrNull { it.type == FieldType.MONEY } ?: calc.lastOrNull()
 }
 
-private val Good = Color(0xFFC4B3F5)     // stamp violet, lit on the dark board
+private val Good = Color(0xFF9CCFD1)     // lagoon, lit on the dark board
 private val Bad = Color(0xFFFF9C9C)
-private val Dim = Color(0xFFB8BED6)
+private val Dim = Color(0xFFB5BDC4)
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -101,11 +102,11 @@ internal fun LiveBoard(p: AppPlan, live: Map<String, String>, modifier: Modifier
             .clip(RoundedCornerShape(if (slim) 16.dp else 22.dp)).background(Ink.night)
             .padding(horizontal = 18.dp, vertical = if (slim) 10.dp else 14.dp),
     ) {
-        if (slim) { SlimBoard(meter, hero, live, anything); return@Column }
+        if (slim) { SlimBoard(meter, hero, live, anything, hero != null && waiting(p, hero, live)); return@Column }
         if (meter != null) PieceMeter(meter, live)
         if (hero != null) {
             val v = live[hero.key].orEmpty()
-            val d = Values.parseMoney(v) ?: Values.parseNumber(v)
+            val d = (Values.parseMoney(v) ?: Values.parseNumber(v)).takeUnless { waiting(p, hero, live) }
             val neg = d != null && d < 0
             val tone by animateColorAsState(if (!anything || d == null) Dim else if (neg) Bad else Good, tween(400), label = "tone")
             Row(Modifier.fillMaxWidth().padding(top = if (meter != null) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -126,7 +127,7 @@ internal fun LiveBoard(p: AppPlan, live: Map<String, String>, modifier: Modifier
             Row(Modifier.fillMaxWidth().padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 others.forEach { c ->
                     val v = live[c.key].orEmpty()
-                    val d = Values.parseMoney(v) ?: Values.parseNumber(v)
+                    val d = (Values.parseMoney(v) ?: Values.parseNumber(v)).takeUnless { waiting(p, c, live) }
                     val tone = if (!anything || d == null) Dim else if (d < 0) Bad else Color.White
                     Column(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.07f))
                         .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 7.dp)) {
@@ -141,20 +142,22 @@ internal fun LiveBoard(p: AppPlan, live: Map<String, String>, modifier: Modifier
 
 /** The board on one line: the stock as a thin bar under the answer that matters most. */
 @Composable
-private fun SlimBoard(meter: Meter?, hero: Column?, live: Map<String, String>, anything: Boolean) {
+private fun SlimBoard(meter: Meter?, hero: Column?, live: Map<String, String>, anything: Boolean, heroWaiting: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (meter != null) {
             val whole = Values.parseNumber(live[meter.whole.key].orEmpty()) ?: 0.0
             val used = Values.parseNumber(live[meter.used.key].orEmpty()) ?: 0.0
+            // both sides written before an answer: an empty one is not a zero
+            val both = !live[meter.whole.key].isNullOrBlank() && !live[meter.used.key].isNullOrBlank()
             Text(meter.left.name, style = MaterialTheme.typography.labelMedium, color = Dim)
-            androidx.compose.material3.Text(" " + com.novarise.offgridstudio.i18n.digits(Values.plain(whole - used)), style = MaterialTheme.typography.labelLarge.merge(Numbers),
-                color = if (used > whole && whole > 0) Bad else Good, fontWeight = FontWeight.Bold)
+            androidx.compose.material3.Text(" " + if (both) com.novarise.offgridstudio.i18n.digits(Values.plain(whole - used)) else "—", style = MaterialTheme.typography.labelLarge.merge(Numbers),
+                color = if (!both) Dim else if (used > whole && whole > 0) Bad else Good, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(14.dp))
         }
         Spacer(Modifier.weight(1f))
         if (hero != null) {
             val v = live[hero.key].orEmpty()
-            val d = Values.parseMoney(v) ?: Values.parseNumber(v)
+            val d = (Values.parseMoney(v) ?: Values.parseNumber(v)).takeUnless { heroWaiting }
             Text(hero.name, style = MaterialTheme.typography.labelMedium, color = Dim, maxLines = 1)
             Spacer(Modifier.width(8.dp))
             FlipNumber(if (d == null || !anything) "—" else shown(hero, v), MaterialTheme.typography.titleLarge.merge(Numbers).copy(fontWeight = FontWeight.Bold),
@@ -168,6 +171,20 @@ private fun SlimBoard(meter: Meter?, hero: Column?, live: Map<String, String>, a
         Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.14f))) {
             Box(Modifier.fillMaxWidth(share).height(4.dp).background(if (used > whole && whole > 0) Bad else Good))
         }
+    }
+}
+
+/**
+ * An answer still waiting for a field: below zero while a field it reads is empty ("Units used" before the current reading
+ * is written shows −1200, a loss before the selling price). Shown as "—" until the field is filled, never as a false loss.
+ */
+private fun waiting(p: AppPlan, c: Column, live: Map<String, String>, seen: Set<String> = emptySet()): Boolean {
+    val f = c.formula ?: return false
+    val d = Values.parseMoney(live[c.key].orEmpty()) ?: Values.parseNumber(live[c.key].orEmpty()) ?: return false
+    if (d >= 0) return false
+    return Regex("[\\p{L}_][\\p{L}\\p{M}\\p{N}_]*").findAll(f).map { it.value }.filter { it !in seen }.any { k ->
+        val col = p.columns.firstOrNull { it.key == k } ?: return@any false
+        if (col.formula != null) waiting(p, col, live, seen + c.key) else live[k].isNullOrBlank()
     }
 }
 
@@ -248,12 +265,12 @@ internal fun QuickFills(c: Column, value: String, last: String?, onPick: (String
     Row(Modifier.fillMaxWidth().padding(start = 2.dp, top = 2.dp, bottom = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         rates.forEach { r ->
             val on = value.trim() == r
-            Box(Modifier.clip(RoundedCornerShape(50)).background(if (on) Ink.brand else Ink.brandSoft).pressable({ onPick(r) }).padding(horizontal = 12.dp, vertical = 5.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(50)).background(if (on) Ink.brand else Ink.brandSoft).focusProperties { canFocus = false }.pressable({ onPick(r) }).padding(horizontal = 12.dp, vertical = 5.dp)) {
                 androidx.compose.material3.Text("$r%", color = if (on) Color.White else Ink.brand, style = MaterialTheme.typography.labelLarge)
             }
         }
         if (lastShown != null) {
-            Box(Modifier.clip(RoundedCornerShape(50)).border(1.dp, Ink.line, RoundedCornerShape(50)).pressable({ onPick(lastShown) }).padding(horizontal = 12.dp, vertical = 5.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(50)).border(1.dp, Ink.line, RoundedCornerShape(50)).focusProperties { canFocus = false }.pressable({ onPick(lastShown) }).padding(horizontal = 12.dp, vertical = 5.dp)) {
                 Text("Last time: ${Values.display(c, lastShown)}", color = Ink.soft, style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -267,6 +284,8 @@ internal fun Nudge(value: String, onChange: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         listOf("−" to -1.0, "+" to 1.0).forEach { (t, step) ->
             Box(Modifier.size(34.dp).clip(CircleShape).background(if (step > 0) Ink.brand else Ink.brandSoft)
+                // a tap target only: the keyboard's Next key passes over it to the following field
+                .focusProperties { canFocus = false }
                 .pressable({ onChange(Values.plain(maxOf(0.0, n + step))) }), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.Text(t, color = if (step > 0) Color.White else Ink.brand, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                     style = Handwriting.copy(fontSize = 18.sp))

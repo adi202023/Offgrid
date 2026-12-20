@@ -1,0 +1,70 @@
+make an app to track my gym members with name, phone, joining date, plan type monthly quarterly yearly, fee paid and remind me when fee is due
+library app with book name, author, borrower name, issue date, return date and fine
+hospital patient register with patient name, age, gender, blood group, doctor, admission date and bill amount
+expense tracker with date, category food travel rent shopping, amount and payment mode
+event guest list with guest name, phone, number of people, rsvp yes no maybe and table number
+app for my bakery to track cakes sold with cake name, flavour, weight in kg, price and customer phone
+vehicle service log with vehicle number, owner name, service type, km reading, cost and next service date reminder
+school homework tracker with subject, homework, due date and done or not
+rent collection app for my tenants with tenant name, room number, rent amount, paid date and remind me on 5th every month
+medicine reminder app with medicine name, dose, time and remind me every day
+cricket match scores with player name, runs, balls, fours, sixes and strike rate
+inventory for my mobile shop with brand, model, imei number, purchase price, selling price and profit
+farmer crop app with crop name, field, sowing date, harvest date, quantity in quintal and selling rate and total income
+salon appointments with customer name, phone, service haircut facial spa, time, price and staff name
+water can delivery app with house number, cans delivered, rate per can and total amount
+a to do list app with task, priority high medium low, due date and done
+electricity meter reading app with month, previous reading, current reading, units used and bill at 8 rupees per unit
+plant watering tracker with plant name, location and remind me every 3 days
+donation records with donor name, amount, date, pan number and receipt number
+attendance app for my employees with name, date, check in time, check out time and present or absent
+track my daily walk with date, steps, distance in km and calories
+app for my tiffin service with customer name, meals per day, price per meal, days and monthly bill
+volunteer register with name, phone, skills, available days and photo
+loan tracker with borrower name, loan amount, interest rate, months and emi
+college fest registration with student name, college, event name, team size and fee paid
+mess bill app with student name, room, breakfast lunch dinner count and total
+auto rickshaw daily earnings with date, trips, fuel cost, earnings and net profit
+lost and found register with item, found place, date, finder name and returned yes or no
+pet clinic with pet name, owner, species dog cat bird, vaccine date and next vaccine reminder
+simple calculator for emi with loan amount, interest rate and years
+pet clinic with pet name owner species dog cat bird vaccine date and next vaccine reminder
+I run a pet clinic so make me an app with pet name and owner name and species like dog cat or bird and vaccine date and remind me before next vaccine
+gym app with name, phone, fees, paid tickbox
+gym app with name phone fees and paid check box
+make an app for gym members with name phone fees and paid tick box
+meter reading app with month, previous reading, current reading, paid tick box
+Electricity metre reading app with month previous reading current reading units used and Bill at 8 rupees per unit and paid tick box
+meter reading app with bill at 8 rupees per unit
+Tiffany service app with customer name mules per day Christ per meal days and monthly bill
+Electricity meter readings with previous reading, current reading, units and bill at 8 rupees per unit\n→ Units and Bill are worked out automatically.
+electricity meter app with old reading, new reading, units consumed and bill at 8 rs per unit
+meter reading app with opening reading, closing reading, units used and bill at 8 rupees per unit, units and bill are calculated automatically
+meter reading app with bill at 7.5 rupees per unit
+Pet clinic with pet name, owner, species dog cat bird, vaccine date and next vaccine reminder → Pet, Owner, a Species choice (Dog / Cat / Bird), Vaccine date, Next vaccine, and a reminder before the next vaccine.
+Pet clinic with pet name, owner, species dog cat bird, vaccine date and next vaccine reminder
+pet clinic with pet name owner species dog cat bird vaccine date and next vaccine reminder
+Pet clinic with pet name, owner, species dropdown dog cat bird, vaccine date and next vaccine reminder
+Pet clinic with pet name, owner, species dog, cat, bird, vaccine date and next vaccine reminder
+Pet clinic with pet name, owner, species dog or cat or bird, vaccine date and remind me before next vaccine
+laundry app with customer name, clothes count, rate per cloth, total and ready date
+track my car loan EMI with month, emi amount, paid on date and remaining balance
+fish market sales with fish type, weight in kg, rate per kg and amount
+track my savings with month, income, expenses and savings which is income minus expenses
+gym workout log with exercise push ups squats pull ups, sets, reps and date
+hostel room allotment with student name, room number, block a b c, rent and joining date
+construction site labour attendance with worker name, date, present absent half day and daily wage
+my reading list with book title, author, status reading finished want to read, and rating out of five
+flower shop orders with customer, flower type rose lily marigold, bunches, price per bunch, total and delivery time
+school marks app with student name, maths, science, english, total and percentage
+a blood pressure log with date, morning reading, evening reading and notes
+water intake tracker with date, glasses of water and goal eight glasses
+petrol expense with date, litres, price per litre, total cost and odometer
+an app to split bills with item, amount and number of people and share per person
+app to record my cows milk with cow name, morning litres, evening litres and total litres
+vegetable stall daily sales with vegetable, kg sold, rate, amount
+book my sweet shop orders customer name phone sweet type ladoo barfi jalebi quantity in kg price per kg total and delivery date
+um I want an app for my kirana shop where I can write customer name, phone, items, amount and whether he paid or not
+I need a dropdown for status pending done cancelled and a task name and a deadline
+Tiffin service with customer name, number of tiffins, price per tiffin and total amount, paid tick box
+dog vaccination record with dog name vaccine date and next due date

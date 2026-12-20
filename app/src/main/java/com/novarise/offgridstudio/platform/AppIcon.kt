@@ -25,24 +25,51 @@ import kotlin.math.abs
 object AppIcon {
     data class Look(val symbol: String, val hue: Float, val tagline: String)
 
+    // most particular first: "clothing stock" is a shop's stock, not tailoring; "gym fees" is a gym, not a school
     private val kinds = listOf(
-        listOf("fee", "tuition", "class", "student", "school", "coaching") to Look("📚", 232f, "Every student, every fee, on time."),
-        listOf("tailor", "stitch", "cloth", "blouse", "measure") to Look("✂️", 328f, "Every order, measured and delivered."),
-        listOf("expense", "spend", "kharch", "budget") to Look("💰", 150f, "Know where every rupee goes."),
+        listOf("gym", "fitness", "workout", "yoga") to Look("🏋️", 12f, "Every member, every plan, on time."),
+        listOf("pet", "vet", "veterinary", "dog", "cat", "animal") to Look("🐾", 30f, "Every pet, every vaccine, on time."),
+        listOf("tiffin", "mess", "meal", "lunch", "dabba", "canteen") to Look("🍱", 22f, "Every meal counted, every bill right."),
+        listOf("meter", "electricity", "electric", "power", "units") to Look("⚡", 48f, "Every reading, every bill, worked out."),
+        listOf("water", "can", "cans") to Look("💧", 205f, "Every can delivered, every rupee counted."),
+        listOf("library", "book", "books", "borrower") to Look("📖", 220f, "Every book, back on the shelf."),
+        listOf("guest", "guests", "wedding", "event", "rsvp", "party", "fest") to Look("🎉", 300f, "Every guest, every seat."),
+        listOf("walk", "steps", "running", "run", "jog") to Look("🚶", 140f, "Every step counted."),
+        listOf("vehicle", "car", "bike", "auto", "rickshaw", "taxi", "trip", "trips") to Look("🚗", 210f, "Every trip, every service."),
+        listOf("repair", "service", "mechanic", "fix") to Look("🔧", 25f, "Every job, from in to out."),
+        listOf("crop", "farm", "farmer", "harvest", "field") to Look("🌾", 90f, "Every crop, every quintal."),
+        listOf("cricket", "match", "score", "scores", "player", "team") to Look("🏏", 120f, "Every run, every match."),
+        listOf("plant", "plants", "garden", "watering") to Look("🌱", 110f, "Every plant, watered on time."),
+        listOf("donation", "donor", "temple", "charity") to Look("🙏", 38f, "Every gift, received with care."),
+        listOf("homework", "task", "tasks", "todo", "to-do", "chores") to Look("✅", 160f, "Every task, done on time."),
+        listOf("bakery", "cake", "cakes", "sweet", "sweets") to Look("🎂", 335f, "Every cake, every order."),
+        listOf("mobile", "phones", "imei") to Look("📱", 215f, "Every handset, bought and sold."),
+        listOf("volunteer", "volunteers", "ngo") to Look("🤝", 175f, "Every helper, every day."),
+        listOf("lost", "found") to Look("🔍", 250f, "Everything found goes home."),
+        listOf("hospital", "patient", "patients", "clinic", "doctor", "health", "medicine", "medicines", "dose") to Look("💊", 355f, "Care, on time, every time."),
+        listOf("salon", "parlour", "parlor", "spa", "haircut", "barber") to Look("💇", 292f, "Every booking, never missed."),
+        listOf("appointment", "appointments", "booking", "bookings", "slot") to Look("📅", 292f, "Every booking, never missed."),
+        listOf("attendance", "staff", "worker", "workers", "labour", "employee", "employees") to Look("👥", 270f, "Your team, present and paid."),
+        listOf("tailor", "tailoring", "stitch", "stitching", "blouse", "alteration", "measurement", "measurements") to Look("✂️", 328f, "Every order, measured and delivered."),
+        listOf("clothing", "clothes", "garment", "garments", "saree", "sarees", "dress") to Look("👕", 340f, "Every piece in stock, every sale."),
         listOf("milk", "dairy") to Look("🥛", 200f, "Every litre counted, every day."),
-        listOf("loan", "udhar", "credit", "khata", "lend") to Look("📒", 42f, "Who owes what, always clear."),
-        listOf("stock", "inventory", "item", "godown") to Look("📦", 28f, "Your stock, always in view."),
-        listOf("attendance", "staff", "worker", "labour", "employee") to Look("👥", 270f, "Your team, present and paid."),
-        listOf("medicine", "patient", "clinic", "doctor", "health") to Look("💊", 355f, "Care, on time, every time."),
-        listOf("rent", "tenant", "room", "house") to Look("🏠", 190f, "Every rent, collected on time."),
-        listOf("appointment", "booking", "salon", "slot") to Look("📅", 292f, "Every booking, never missed."),
-        listOf("sale", "bill", "invoice", "customer", "shop") to Look("🧾", 165f, "Every sale, written and summed."),
-        listOf("order") to Look("🛍️", 316f, "Every order, from ask to done."),
+        listOf("rent", "tenant", "tenants", "pg", "hostel", "landlord") to Look("🏠", 190f, "Every rent, collected on time."),
+        listOf("tuition", "coaching", "student", "students", "school", "class", "college", "exam") to Look("📚", 232f, "Every student, every fee, on time."),
+        listOf("loan", "loans", "udhar", "credit", "khata", "lend", "emi") to Look("📒", 42f, "Who owes what, always clear."),
+        listOf("expense", "expenses", "spend", "spending", "kharch", "budget") to Look("💰", 150f, "Know where every rupee goes."),
+        listOf("stock", "inventory", "item", "items", "godown", "warehouse") to Look("📦", 28f, "Your stock, always in view."),
+        listOf("sale", "sales", "bill", "invoice", "customer", "customers", "shop", "store") to Look("🧾", 165f, "Every sale, written and summed."),
+        listOf("order", "orders", "delivery") to Look("🛍️", 316f, "Every order, from ask to done."),
+        listOf("fee", "fees") to Look("📚", 232f, "Every fee, on time."),
     )
 
+    private fun words(t: String) = t.lowercase().split(Regex("[^\\p{L}\\p{N}-]+")).filter { it.isNotBlank() }.toSet()
+
     fun look(plan: AppPlan): Look {
-        val words = (plan.name + " " + plan.columns.joinToString(" ") { it.name }).lowercase()
-        kinds.firstOrNull { (keys, _) -> keys.any { it in words } }?.let { return it.second }
+        // the app's own name says what it is for; its boxes only help when the name says nothing
+        listOf(words(plan.name), words(plan.columns.joinToString(" ") { it.name })).forEach { ws ->
+            kinds.firstOrNull { (keys, _) -> keys.any { it in ws } }?.let { return it.second }
+        }
         val letter = plan.name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "★"
         return Look(letter, (abs(plan.id.hashCode()) % 360).toFloat(), "Your register, ready on its own.")
     }

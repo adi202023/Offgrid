@@ -104,7 +104,7 @@ class PlannerTest {
             "Make me an app for my tailoring orders" to "Tailor Orders",
             "make me an appointment" to "Appointments",
             "I want to track my kirana shop stock" to "Kirana Shop Stock",
-            "app for my gym members fees" to "Members",
+            "app for my gym members fees" to "Gym Members",
             "can you create something to manage my daily expenses" to "Expenses",
             "keep track of udhar given to customers" to "Credit Book",
             "track the rent from my tenants every month" to "Rent Book",

@@ -34,6 +34,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -110,14 +114,18 @@ class MainActivity : FragmentActivity(), NfcAdapter.ReaderCallback {
                         SnackbarHost(host, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp)) { d ->
                             Snackbar(
                                 containerColor = Ink.night, contentColor = Color.White,
-                                action = d.visuals.actionLabel?.let { l -> { TextButton({ d.performAction() }) { Text(l, color = Color(0xFFC9D0FF)) } } },
+                                action = d.visuals.actionLabel?.let { l -> { TextButton({ d.performAction() }) { Text(l, color = Color(0xFFFFB59A)) } } },
                             ) { Text(d.visuals.message) }
                         }
-                        // the launch: the register page falls into place and the tick is written (ui/components/Intro.kt)
+                        // the launch: the Voice, Scan and Type opening (ui/prints)
                         // a separate app (made with "Get app") opens on its own landing page instead (ui/components/AppIntro.kt)
                         val copyApp = remember { com.novarise.offgridstudio.platform.Standalone.appId(this@MainActivity)?.let { (application as OffgridApp).store.get(it) } }
                         if (copyApp != null) com.novarise.offgridstudio.ui.components.AppIntro(copyApp)
-                        else com.novarise.offgridstudio.ui.components.IntroOverlay()
+                        else {
+                            // the opening prints (Voice, Scan, Type), only when opened from the launcher
+                            val fromLauncher = remember { intent?.action == Intent.ACTION_MAIN }
+                            if (fromLauncher) com.novarise.offgridstudio.ui.prints.PrintsOverlay(started = true)
+                        }
                     }
                 }
             }

@@ -75,6 +75,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -568,6 +569,7 @@ private fun LedgerField(c: Column, value: String, onChange: (String) -> Unit, er
         Row(Modifier.fieldBox(focused, error != null).padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             MiniGlyph(c.type, if (focused) Ink.brand else Ink.faint)
             Spacer(Modifier.width(10.dp))
+            val nextFocus = androidx.compose.ui.platform.LocalFocusManager.current
             BasicTextField(
                 value, onChange,
                 Modifier.weight(1f).onFocusChanged { focused = it.isFocused }.padding(vertical = 14.dp),
@@ -581,7 +583,12 @@ private fun LedgerField(c: Column, value: String, onChange: (String) -> Unit, er
                         else -> KeyboardType.Text
                     },
                     capitalization = if (c.type == FieldType.TEXT) KeyboardCapitalization.Words else KeyboardCapitalization.None,
+                    // the keyboard's Next key walks to the following field, so a whole entry can be typed without reaching up
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Next,
                 ),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onNext = {
+                    if (!nextFocus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)) nextFocus.clearFocus()
+                }),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty()) {
@@ -593,7 +600,7 @@ private fun LedgerField(c: Column, value: String, onChange: (String) -> Unit, er
                 },
             )
             trailing?.invoke()
-            if (c.type == FieldType.DATE) IconButton(onPickDate, Modifier.size(44.dp)) {
+            if (c.type == FieldType.DATE) IconButton(onPickDate, Modifier.size(44.dp).focusProperties { canFocus = false }) {
                 Icon(Icons.Rounded.CalendarMonth, com.novarise.offgridstudio.i18n.tr("Pick a date"), tint = Ink.brand)
             }
         }
