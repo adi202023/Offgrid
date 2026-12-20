@@ -447,8 +447,8 @@ private fun AppTile(app: BuiltApp, onOpen: () -> Unit, onLong: () -> Unit) {
             Text(com.novarise.offgridstudio.i18n.tr(count) + " · " + com.novarise.offgridstudio.i18n.tr(ago(lastUsed(app))), style = MaterialTheme.typography.bodySmall, color = Ink.soft, maxLines = 1)
             Spacer(Modifier.height(4.dp))
             val (icon, line, tint) = when {
-                low > 0 -> Triple(Icons.Rounded.Error, listOfNotNull("$low low stock", money).joinToString(" · "), Ink.red)
-                late > 0 -> Triple(Icons.Rounded.Warning, listOfNotNull("$late overdue", money).joinToString(" · "), Ink.ink)
+                low > 0 -> Triple(Icons.Rounded.Error, listOfNotNull(com.novarise.offgridstudio.i18n.tr("$low low stock"), money).joinToString(" · "), Ink.red)
+                late > 0 -> Triple(Icons.Rounded.Warning, listOfNotNull(com.novarise.offgridstudio.i18n.tr("$late overdue"), money).joinToString(" · "), Ink.ink)
                 next != null -> {
                     val (r, d) = next
                     val who = p.titleColumn?.let { r[it.key] }.orEmpty()

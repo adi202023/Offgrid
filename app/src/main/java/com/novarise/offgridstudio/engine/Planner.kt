@@ -562,7 +562,7 @@ object Planner {
             "Repair Jobs", listOf("Name" to T, "Device" to T, "Problem" to T, "Charge" to M, "Due" to D), true),
         Template(listOf("electrician", "plumber", "plumbing", "carpenter", "painter", "ac service", "cleaning", "pest control", "बिजली मिस्त्री", "प्लंबर", "बढ़ई"),
             "Service Jobs", listOf("Name" to T, "Work" to T, "Phone" to P, "Address" to T, "Charge" to M, "Date" to D), true),
-        Template(listOf("credit", "udhar", "udhaar", "udhari", "khata", "loan", "loans", "lend", "lent", "borrow", "borrowed", "owe", "owes", "उधार", "खाता", "क्रेडिट", "कर्ज"),
+        Template(listOf("credit", "udhar", "udhaar", "udhari", "khata", "loan", "loans", "lend", "lent", "borrow", "borrowed", "owe", "owes", "उधार", "खाता", "उधर खाता", "उधर खता", "खता", "क्रेडिट", "कर्ज"),
             "Credit Book", listOf("Name" to T, "Phone" to P, "Amount" to M, "Date" to D, "Paid" to C), false),
         Template(listOf("rent", "rents", "tenant", "tenants", "landlord", "pg", "paying guest", "hostel", "किराया", "किरायेदार", "हॉस्टल"),
             "Rent Book", listOf("Name" to T, "Room" to T, "Rent" to M, "Due" to D, "Paid" to C), true),

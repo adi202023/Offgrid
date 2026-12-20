@@ -13,6 +13,13 @@ class HeardHindiTest {
         assertTrue(p.columns.map { it.name }.toString(), p.columns.any { it.name == "Phone" })
         assertTrue(p.reminder?.daysBefore == 2)
     }
+
+    /** "उधार खाता" is often written back as "उधर खता": still a credit book. */
+    @Test fun heardUdharKhataIsACreditBook() {
+        val p = (Planner.build("मेरी दुकान का उधर खता बनाओ ग्राहक का नाम फोन नंबर राशि और तारीख के साथ") as Planner.Built).plan
+        assertTrue(p.name, p.name == "Credit Book")
+        assertTrue(p.columns.map { it.name }.containsAll(listOf("Name", "Phone", "Amount", "Date")))
+    }
 }
 
 class HindiOrderTest {

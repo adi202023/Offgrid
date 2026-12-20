@@ -165,9 +165,13 @@ fun PublishScreen(nav: NavHostController, appId: String) {
             }
             item(key = "page") {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(about, { about = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("About (optional)") }, maxLines = 3)
+                    val pageFocus = androidx.compose.ui.platform.LocalFocusManager.current
+                    OutlinedTextField(about, { about = it.replace('\n', ' ').take(200) }, Modifier.fillMaxWidth(), label = { Text("About (optional)") }, maxLines = 3,
+                        keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Next),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onNext = { pageFocus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) }))
                     OutlinedTextField(phone, { phone = it.take(20) }, Modifier.fillMaxWidth(), label = { Text("Phone to call (optional)") },
-                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { pageFocus.clearFocus() }),
                         isError = phone.isNotBlank() && com.novarise.offgridstudio.engine.Values.parsePhone(phone) == null,
                         supportingText = if (phone.isNotBlank() && com.novarise.offgridstudio.engine.Values.parsePhone(phone) == null) ({ Text("A mobile number has 10 digits") }) else null)
                 }
