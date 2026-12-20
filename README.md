@@ -17,6 +17,8 @@ Team **NovaRise** · iQOO Builders Cup 2026, India Edition · Open Innovation
 
 **[⬇ Download the Android app (APK)](https://github.com/adi202023/Offgrid/releases/latest/download/Offgrid-Studio.apk)** · [Download page](https://adi202023.github.io/Offgrid/)
 
+<sub>A security warning while installing is expected: see <a href="#installing-the-apk">Installing the APK</a>.</sub>
+
 </div>
 
 ---
@@ -92,6 +94,17 @@ server, so the host never sees a shop's data, and the app itself still has no in
 
 The viewer has no outside scripts, fonts or images, and it has a strict Content-Security-Policy. Every value is
 shown as plain text. After new entries, sharing again gives the new page: the link *is* the page.
+
+## Installing the APK
+
+Android shows a standard warning for **any** app installed from outside the Play Store. This is expected:
+
+1. If Chrome says the file may be harmful, tap **Download anyway**.
+2. Open the file and allow **Install unknown apps** for your browser or file manager.
+3. If Play Protect asks to scan or says the app is unrecognised, tap **More details → Install anyway**.
+
+Offgrid Studio has **no internet permission** (see `app/src/main/AndroidManifest.xml`), so it cannot send
+any data off the phone. Needs Android 8 or newer on a 64-bit phone.
 
 ## Try it in five minutes
 
